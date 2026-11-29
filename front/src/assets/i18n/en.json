@@ -2229,6 +2229,13 @@
     "SAVING": "Saving..."
   },
   "CLIENT_STATUS_ALERT": {
+    "NOT_VERIFIED_BADGE": "AML not verified",
+    "NOT_VERIFIED_TITLE": "Client not AML-verified: at risk",
+    "NOT_VERIFIED_REASON_LABEL": "Reason",
+    "REASON_NEVER_SCREENED": "No AML screening (sanctions / PEP) has been run on this client.",
+    "REASON_FORM_MISSING": "The AML questionnaire has not been completed yet.",
+    "REASON_REVIEW_PENDING": "Screening results are awaiting review by a compliance officer.",
+    "REASON_VALIDATED_WITHOUT_SCREENING": "The status says \"validated\" but no screening has been run: the status must be corrected.",
     "BLOCKED_BADGE": "Blocked — AML Review",
     "BLOCKED_TITLE": "Matter Blocked following AML Review",
     "BLOCKED_DESC": "This matter is currently blocked following the AML compliance review findings for this client. Operations and actions are restricted pending review.",

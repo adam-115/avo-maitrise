@@ -2326,6 +2326,13 @@
     "SAVING": "Salvataggio..."
   },
   "CLIENT_STATUS_ALERT": {
+    "NOT_VERIFIED_BADGE": "AML non verificato",
+    "NOT_VERIFIED_TITLE": "Cliente non verificato AML: a rischio",
+    "NOT_VERIFIED_REASON_LABEL": "Motivo",
+    "REASON_NEVER_SCREENED": "Non è stato effettuato alcuno screening AML (sanzioni / PEP) su questo cliente.",
+    "REASON_FORM_MISSING": "Il questionario AML non è ancora stato compilato.",
+    "REASON_REVIEW_PENDING": "I risultati dello screening attendono la revisione di un responsabile della conformità.",
+    "REASON_VALIDATED_WITHOUT_SCREENING": "Lo stato indica «convalidato» ma non è stato effettuato alcuno screening: lo stato deve essere corretto.",
     "BLOCKED_BADGE": "Bloccato — Revisione AML",
     "BLOCKED_TITLE": "Fascicolo Bloccato a seguito di Revisione AML",
     "BLOCKED_DESC": "Questo fascicolo è attualmente bloccato a seguito dell'esito della revisione di conformità AML del cliente. Tutte le operazioni sono sospese.",

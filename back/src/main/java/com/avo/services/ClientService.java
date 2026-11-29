@@ -204,6 +204,15 @@ public class ClientService {
                 .anyMatch(m -> m.getStatus() == com.avo.entities.ScreeningMatchStatus.TRUE_POSITIVE 
                             || m.getStatus() == com.avo.entities.ScreeningMatchStatus.TRUE_POSITIVE_SANCTION);
 
+        // 0. Un client jamais criblé n'a aucune alerte : sans ce contrôle, il pourrait être validé sans aucune vérification AML.
+        if ((status == com.avo.entities.ClientStatus.AML_VALIDATED || status == com.avo.entities.ClientStatus.VALIDATED)
+                && !screeningExecutionRepository.existsSuccessfulScreeningForClient(id)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.BAD_REQUEST,
+                "Impossible de valider le client : aucun criblage AML (sanctions / PPE) n'a encore été effectué. Le client reste en AML REQUIRED tant qu'une vérification n'a pas été lancée."
+            );
+        }
+
         // 1. Si des alertes sont encore non traitées (PENDING), interdire la validation du client
         if (pendingCount > 0 && (status == com.avo.entities.ClientStatus.AML_VALIDATED || status == com.avo.entities.ClientStatus.VALIDATED)) {
             throw new org.springframework.web.server.ResponseStatusException(

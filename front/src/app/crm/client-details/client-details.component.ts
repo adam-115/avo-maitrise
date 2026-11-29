@@ -16,11 +16,12 @@ import { KeycloakService } from '../../services/keycloak.service';
 import { AiStatusService } from '../../services/ai-status.service';
 import { AuditTimelineComponent, canViewAudit } from '../../shared/audit-timeline/audit-timeline.component';
 import { ClientDocumentGeneratorDialogComponent } from '../client-document-generator-dialog/client-document-generator-dialog.component';
+import { ClientStatusAlertComponent } from '../../shared/components/client-status-alert/client-status-alert.component';
 
 @Component({
   selector: 'app-client-details',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslatePipe, AuditTimelineComponent, ClientDocumentGeneratorDialogComponent],
+  imports: [CommonModule, RouterModule, TranslatePipe, AuditTimelineComponent, ClientDocumentGeneratorDialogComponent, ClientStatusAlertComponent],
   templateUrl: './client-details.component.html',
   styleUrl: './client-details.component.css'
 })

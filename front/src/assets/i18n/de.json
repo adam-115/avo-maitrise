@@ -2220,6 +2220,13 @@
     "SAVING": "Wird gespeichert..."
   },
   "CLIENT_STATUS_ALERT": {
+    "NOT_VERIFIED_BADGE": "AML nicht geprüft",
+    "NOT_VERIFIED_TITLE": "Mandant nicht AML-geprüft: Risiko",
+    "NOT_VERIFIED_REASON_LABEL": "Grund",
+    "REASON_NEVER_SCREENED": "Für diesen Mandanten wurde noch kein AML-Screening (Sanktionen / PEP) durchgeführt.",
+    "REASON_FORM_MISSING": "Der AML-Fragebogen wurde noch nicht ausgefüllt.",
+    "REASON_REVIEW_PENDING": "Die Screening-Ergebnisse warten auf die Prüfung durch einen Compliance-Verantwortlichen.",
+    "REASON_VALIDATED_WITHOUT_SCREENING": "Der Status lautet „validiert“, obwohl kein Screening durchgeführt wurde: Der Status muss korrigiert werden.",
     "BLOCKED_BADGE": "Gesperrt — AML-Prüfung",
     "BLOCKED_TITLE": "Akte nach AML-Prüfung gesperrt",
     "BLOCKED_DESC": "Diese Akte ist aufgrund der AML-Compliance-Prüfung dieses Mandanten gesperrt. Alle Aktionen sind bis zur Neubewertung eingeschränkt.",

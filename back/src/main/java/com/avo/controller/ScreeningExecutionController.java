@@ -106,6 +106,12 @@ public class ScreeningExecutionController {
         return ResponseEntity.ok(service.findByClientId(clientId, pageable));
     }
 
+    /** Indique si le client a déjà été criblé au moins une fois avec succès (utilisé par le bandeau « non vérifié AML »). */
+    @GetMapping("/screened/{clientId}")
+    public ResponseEntity<java.util.Map<String, Boolean>> isScreened(@PathVariable Long clientId) {
+        return ResponseEntity.ok(java.util.Map.of("screened", service.hasSuccessfulScreening(clientId)));
+    }
+
     @AuditAccess(action = AuditAction.CONSULTATION, resource = "UBO", idParam = "uboId", details = "Historique des filtrages du bénéficiaire effectif")
     @GetMapping("/by-ubo/{uboId}")
     public ResponseEntity<Page<ScreeningExecutionDTO>> findByUboId(@PathVariable Long uboId, Pageable pageable) {

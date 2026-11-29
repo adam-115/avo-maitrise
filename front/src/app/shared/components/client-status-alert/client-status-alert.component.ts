@@ -1,8 +1,9 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClientStatus } from '../../../appTypes';
+import { ScreeningExecutionService } from '../../../services/screening-execution.service';
 
 @Component({
   selector: 'app-client-status-alert',
@@ -10,7 +11,47 @@ import { ClientStatus } from '../../../appTypes';
   imports: [CommonModule, RouterModule, TranslatePipe],
   template: `
     <div *ngIf="status" class="w-full animate-fade-in-down">
-      
+
+      <!-- ==================== 0. CLIENT NON VÉRIFIÉ AML (ROUGE, AVEC MOTIF) ==================== -->
+      <div *ngIf="isNotVerified" role="alert"
+           class="relative overflow-hidden rounded-2xl border-2 border-red-400 bg-gradient-to-r from-red-50 via-rose-50 to-red-100/70 p-4 shadow-md animate-pulse-danger">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+          <div class="flex items-start gap-3 min-w-0 flex-1">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-600 text-white shadow-md shadow-red-600/30 flex-shrink-0 mt-0.5">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-red-600 text-white shadow-sm flex-shrink-0">
+                  <span class="h-1.5 w-1.5 rounded-full bg-white animate-ping"></span>
+                  {{ 'CLIENT_STATUS_ALERT.NOT_VERIFIED_BADGE' | translate }}
+                </span>
+                <span class="text-sm font-black text-red-950 tracking-tight">
+                  {{ 'CLIENT_STATUS_ALERT.NOT_VERIFIED_TITLE' | translate }}
+                </span>
+              </div>
+              <div class="text-xs sm:text-sm font-semibold text-red-800/90 leading-relaxed">
+                <span class="font-bold text-red-900">{{ 'CLIENT_STATUS_ALERT.NOT_VERIFIED_REASON_LABEL' | translate }} :</span>
+                <ul class="mt-0.5 list-disc ps-5 space-y-0.5">
+                  <li *ngFor="let reason of notVerifiedReasons">{{ reason | translate }}</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="clientId && showLink" class="flex-shrink-0 self-start md:self-center">
+            <a [routerLink]="['/home/client-conformity']" [queryParams]="{ id: clientId }"
+               class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-bold shadow-sm transition-all whitespace-nowrap">
+              <span>{{ 'CLIENT_STATUS_ALERT.VIEW_AML' | translate }}</span>
+              <svg class="h-3.5 w-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
       <!-- ==================== 1. BLOCKED (PULSING & FLASHING RED) ==================== -->
       <div *ngIf="status === 'BLOCKED'" 
            class="relative overflow-hidden rounded-2xl border-2 border-red-400 bg-gradient-to-r from-red-50 via-rose-50 to-red-100/70 p-4 shadow-md animate-pulse-danger">
@@ -56,7 +97,7 @@ import { ClientStatus } from '../../../appTypes';
       </div>
 
       <!-- ==================== 2. AML_REQUIRED (PULSING AMBER) ==================== -->
-      <div *ngIf="status === 'AML_REQUIRED'" 
+      <div *ngIf="status === 'AML_REQUIRED' && !isNotVerified" 
            class="relative overflow-hidden rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50/60 p-4 shadow-sm animate-pulse-amber">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
           <div class="flex items-start gap-3 min-w-0 flex-1">
@@ -95,7 +136,7 @@ import { ClientStatus } from '../../../appTypes';
       </div>
 
       <!-- ==================== 3. VERIFICATION_AML_REQUIRED (PULSING SKY/BLUE) ==================== -->
-      <div *ngIf="status === 'VERIFICATION_AML_REQUIRED'" 
+      <div *ngIf="status === 'VERIFICATION_AML_REQUIRED' && !isNotVerified" 
            class="relative overflow-hidden rounded-2xl border border-sky-300 bg-gradient-to-r from-sky-50 via-blue-50 to-indigo-50/60 p-4 shadow-sm animate-pulse-blue">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
           <div class="flex items-start gap-3 min-w-0 flex-1">
@@ -173,7 +214,7 @@ import { ClientStatus } from '../../../appTypes';
       </div>
 
       <!-- ==================== 5. AML_VALIDATED or VALIDATED (EMERALD STATUS) ==================== -->
-      <div *ngIf="status === 'AML_VALIDATED' || status === 'VALIDATED'" 
+      <div *ngIf="(status === 'AML_VALIDATED' || status === 'VALIDATED') && !isNotVerified" 
            class="relative overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50/60 p-3.5 sm:p-4 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0 flex-1">
@@ -321,11 +362,56 @@ import { ClientStatus } from '../../../appTypes';
     }
   `]
 })
-export class ClientStatusAlertComponent {
+export class ClientStatusAlertComponent implements OnChanges {
+  private screeningExecutionService = inject(ScreeningExecutionService);
+
   @Input() status?: ClientStatus | string;
   @Input() clientId?: number | string;
   @Input() clientName?: string;
   @Input() showLink: boolean = true;
+  /**
+   * Le client a-t-il déjà été criblé avec succès ? Si la page parente le sait déjà, elle le passe ici ;
+   * sinon (undefined) le composant le demande lui-même au backend à partir de clientId.
+   */
+  @Input() screened?: boolean | null;
+
+  private fetchedScreened: boolean | null = null;
+  private fetchedForClientId?: number | string;
+
+  private get effectiveScreened(): boolean | null {
+    return this.screened !== undefined ? this.screened : this.fetchedScreened;
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if ((changes['clientId'] || changes['screened']) && this.screened === undefined
+        && this.clientId != null && this.clientId !== this.fetchedForClientId) {
+      const requestedId = this.clientId;
+      this.fetchedForClientId = requestedId;
+      this.fetchedScreened = null;
+      this.screeningExecutionService.isScreened(requestedId).subscribe({
+        next: res => { if (this.clientId === requestedId) this.fetchedScreened = !!res?.screened; },
+        error: () => { if (this.clientId === requestedId) this.fetchedScreened = null; }
+      });
+    }
+  }
+
+  /** Motifs (clés i18n) pour lesquels le client est considéré comme non vérifié AML. */
+  get notVerifiedReasons(): string[] {
+    if (!this.status || this.status === 'BLOCKED') return [];
+    const reasons: string[] = [];
+    const neverScreened = this.effectiveScreened === false;
+    const isValidated = this.status === 'AML_VALIDATED' || this.status === 'VALIDATED';
+    if (neverScreened) {
+      reasons.push(isValidated ? 'CLIENT_STATUS_ALERT.REASON_VALIDATED_WITHOUT_SCREENING' : 'CLIENT_STATUS_ALERT.REASON_NEVER_SCREENED');
+    }
+    if (this.status === 'AML_REQUIRED') reasons.push('CLIENT_STATUS_ALERT.REASON_FORM_MISSING');
+    if (this.status === 'VERIFICATION_AML_REQUIRED') reasons.push('CLIENT_STATUS_ALERT.REASON_REVIEW_PENDING');
+    return reasons;
+  }
+
+  get isNotVerified(): boolean {
+    return this.notVerifiedReasons.length > 0;
+  }
 
   formatStatus(statusStr: string): string {
     return statusStr.replace(/_/g, ' ');

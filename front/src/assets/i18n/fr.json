@@ -2144,6 +2144,13 @@
     "SAVING": "Enregistrement..."
   },
   "CLIENT_STATUS_ALERT": {
+    "NOT_VERIFIED_BADGE": "Non vérifié AML",
+    "NOT_VERIFIED_TITLE": "Client non vérifié AML : à risque",
+    "NOT_VERIFIED_REASON_LABEL": "Motif",
+    "REASON_NEVER_SCREENED": "Aucun criblage AML (sanctions / PPE) n'a été effectué sur ce client.",
+    "REASON_FORM_MISSING": "Le questionnaire AML n'a pas encore été rempli.",
+    "REASON_REVIEW_PENDING": "Les résultats du criblage attendent la revue d'un responsable conformité.",
+    "REASON_VALIDATED_WITHOUT_SCREENING": "Le statut indique « validé » alors qu'aucun criblage n'a été effectué : le statut doit être corrigé.",
     "BLOCKED_BADGE": "Bloqué — Revue AML",
     "BLOCKED_TITLE": "Dossier Bloqué suite à la Revue AML",
     "BLOCKED_DESC": "Ce dossier est actuellement bloqué suite aux conclusions de la revue de conformité AML du client. Toutes les opérations et actions sont restreintes jusqu'à réévaluation.",

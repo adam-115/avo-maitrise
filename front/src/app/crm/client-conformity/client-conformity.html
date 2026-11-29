@@ -130,7 +130,7 @@
   </div>
 
   <!-- ================= BANNIÈRE DE STATUT AML / CONFORMITÉ (CLIGNOTANTE) ================= -->
-  <app-client-status-alert [status]="client.clientStatus" [clientId]="client.id" [clientName]="getDisplayName(client)" [showLink]="false"></app-client-status-alert>
+  <app-client-status-alert [status]="client.clientStatus" [clientId]="client.id" [clientName]="getDisplayName(client)" [showLink]="false" [screened]="isScreened"></app-client-status-alert>
 
   <!-- ================= BANNIÈRE D'ALERTE DE MODIFICATION CLIENT (VERSION DRIFT) ================= -->
   @if (isClientModifiedSinceLastReview) {

@@ -510,9 +510,16 @@ export class ClientConformity implements OnInit {
     });
   }
 
+  /** null tant que la réponse n'est pas arrivée ; false = client jamais criblé avec succès. */
+  isScreened: boolean | null = null;
+
   loadAmlHistory(clientId: string) {
     this.screeningExecutionService.getByClientId(clientId).subscribe(res => {
       this.executions = res.content || [];
+    });
+    this.screeningExecutionService.isScreened(clientId).subscribe({
+      next: res => this.isScreened = !!res?.screened,
+      error: () => this.isScreened = null
     });
     this.screeningMatchService.getByClientId(clientId).subscribe(res => {
       this.matches = res.content || [];
@@ -608,6 +615,17 @@ export class ClientConformity implements OnInit {
     if (!this.client) return;
 
     const previousStatus = this.client.clientStatus;
+
+    // 0. Contrôle préalable : un client jamais criblé n'a aucune alerte, il ne peut pas être validé pour autant
+    if (this.isScreened === false && (newStatus === 'AML_VALIDATED' || newStatus === 'VALIDATED')) {
+      this.alertService.displayMessage(
+        'Criblage AML requis',
+        'Impossible de valider ce client : aucun criblage AML (sanctions / PPE) n\'a encore été effectué. Lancez d\'abord la vérification AML ; le client reste en AML REQUIRED en attendant.',
+        'warning'
+      );
+      this.client.clientStatus = previousStatus;
+      return;
+    }
 
     // 1. Contrôle préalable : Vérifier si des alertes sont en attente d'analyse (PENDING)
     if (this.pendingMatchesCount > 0 && (newStatus === 'AML_VALIDATED' || newStatus === 'VALIDATED')) {

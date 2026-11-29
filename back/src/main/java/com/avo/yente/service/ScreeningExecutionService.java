@@ -42,6 +42,10 @@ public class ScreeningExecutionService {
         return screeningExecutionRepository.findAll(predicate, pageable).map(mapper::toDto);
     }
 
+    public boolean hasSuccessfulScreening(Long clientId) {
+        return screeningExecutionRepository.existsSuccessfulScreeningForClient(clientId);
+    }
+
     public ScreeningExecutionDTO findById(Long id) {
         log.info("[ENTER] Executing findById");
         return screeningExecutionRepository.findById(id).map(mapper::toDto).orElse(null);

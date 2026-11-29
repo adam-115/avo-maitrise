@@ -2326,6 +2326,13 @@
     "SAVING": "Guardando..."
   },
   "CLIENT_STATUS_ALERT": {
+    "NOT_VERIFIED_BADGE": "AML no verificado",
+    "NOT_VERIFIED_TITLE": "Cliente no verificado AML: en riesgo",
+    "NOT_VERIFIED_REASON_LABEL": "Motivo",
+    "REASON_NEVER_SCREENED": "No se ha realizado ningún cribado AML (sanciones / PEP) de este cliente.",
+    "REASON_FORM_MISSING": "El cuestionario AML aún no se ha completado.",
+    "REASON_REVIEW_PENDING": "Los resultados del cribado esperan la revisión de un responsable de cumplimiento.",
+    "REASON_VALIDATED_WITHOUT_SCREENING": "El estado indica «validado» aunque no se ha realizado ningún cribado: el estado debe corregirse.",
     "BLOCKED_BADGE": "Bloqueado — Revisión AML",
     "BLOCKED_TITLE": "Expediente Bloqueado tras Revisión AML",
     "BLOCKED_DESC": "Este expediente está bloqueado tras los resultados de la revisión de cumplimiento AML del cliente. Todas las operaciones están restringidas.",

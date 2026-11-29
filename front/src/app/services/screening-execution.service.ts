@@ -24,6 +24,11 @@ export class ScreeningExecutionService extends AbstractCrudService<ScreeningExec
         return this.http.get<PaginatedResponse<ScreeningExecutionDTO>>(`${this.apiUrl}/by-client/${clientId}`, { params });
     }
 
+    /** Vrai si le client a déjà été criblé au moins une fois avec succès. */
+    isScreened(clientId: string | number): Observable<{ screened: boolean }> {
+        return this.http.get<{ screened: boolean }>(`${this.apiUrl}/screened/${clientId}`);
+    }
+
     triggerClient(clientId: string | number): Observable<any> {
         return this.http.post<any>(`${this.apiUrl}/trigger-client/${clientId}`, {});
     }

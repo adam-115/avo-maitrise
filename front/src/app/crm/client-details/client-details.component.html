@@ -35,7 +35,10 @@
 
     <!-- Dashboard Content -->
     <ng-container *ngIf="!isLoading && client">
-      
+
+      <!-- Bandeau de statut AML (rouge « non vérifié AML » avec motif le cas échéant) -->
+      <app-client-status-alert [status]="client.clientStatus" [clientId]="client.id"></app-client-status-alert>
+
       <!-- Header Section Card -->
       <div class="bg-white shadow-xs rounded-2xl overflow-hidden border border-slate-200/90 border-t-4 border-t-indigo-600">
         <div class="p-6 sm:p-8">

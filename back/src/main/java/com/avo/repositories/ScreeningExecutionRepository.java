@@ -25,6 +25,13 @@ public interface ScreeningExecutionRepository extends JpaRepository<ScreeningExe
     @org.springframework.data.jpa.repository.Query("SELECT e FROM ScreeningExecution e WHERE e.ubo.id = :uboId")
     org.springframework.data.domain.Page<com.avo.entities.ScreeningExecution> findPageByUboId(@org.springframework.data.repository.query.Param("uboId") Long uboId, org.springframework.data.domain.Pageable pageable);
 
+    /**
+     * Vrai si le client lui-même (hors UBO) a déjà été criblé au moins une fois avec succès.
+     * Les exécutions en échec (API indisponible) ne comptent pas comme un criblage.
+     */
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(e) > 0 FROM ScreeningExecution e WHERE e.client.id = :clientId AND e.ubo IS NULL AND (e.status IS NULL OR e.status <> com.avo.entities.ScreeningExecutionStatus.FAILED)")
+    boolean existsSuccessfulScreeningForClient(@org.springframework.data.repository.query.Param("clientId") Long clientId);
+
     java.util.Optional<com.avo.entities.ScreeningExecution> findFirstByClientIdOrderByCreatedAtDesc(Long clientId);
     java.util.Optional<com.avo.entities.ScreeningExecution> findFirstByUboIdOrderByCreatedAtDesc(Long uboId);
 
