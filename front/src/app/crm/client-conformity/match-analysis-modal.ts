@@ -1,7 +1,7 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ScreeningMatchDTO, ScreeningMatchStatus, Client } from '../../appTypes';
+import { ScreeningMatchDTO, ScreeningMatchStatus, Client, PhotoCandidate } from '../../appTypes';
 import { ScreeningMatchService } from '../../services/screening-match.service';
 import { AlertService } from '../../services/alert-service';
 
@@ -34,7 +34,7 @@ export interface OfficialProviderInfo {
   templateUrl: './match-analysis-modal.html',
   styleUrl: './match-analysis-modal.css'
 })
-export class MatchAnalysisModal {
+export class MatchAnalysisModal implements OnInit, OnDestroy {
   @Input() match!: ScreeningMatchDTO;
   @Input() client!: any;
   @Output() close = new EventEmitter<void>();
@@ -398,7 +398,7 @@ export class MatchAnalysisModal {
     if (providers.length === 0) {
       providers.push({
         code: 'YENTE_REGISTRY',
-        name: 'Registre Officiel Interne (Yente)',
+        name: 'Registre officiel interne',
         authority: 'Base Réglementaire Consolidée Alimentée en Interne',
         countryOrOrg: 'Interne / Souverain 🛡️',
         url: '',
@@ -450,6 +450,193 @@ export class MatchAnalysisModal {
     if (!this.client) return '';
     const c = this.client;
     return `${c.nom || c.nomCommercial || ''} ${c.prenom || ''}`.trim();
+  }
+
+  /* ================= Photo de la personne (une par revue) ================= */
+
+  photoState: 'none' | 'loading' | 'found' | 'error' = 'none';
+  photoObjectUrl: string | null = null;
+  photoZoomed = false;
+  photoBusy = false;
+
+  /** Recherche sur internet ouverte par l'analyste ; {@code null} = panneau fermé. */
+  webSearch: {
+    state: 'loading' | 'done' | 'error';
+    error?: string;
+    saving?: string;
+    candidates: (PhotoCandidate & { thumbUrl?: string })[];
+  } | null = null;
+
+  private objectUrls: string[] = [];
+
+  ngOnInit(): void {
+    if (this.match?.photoSelectedAt) {
+      this.loadPhoto();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.objectUrls.forEach(u => URL.revokeObjectURL(u));
+  }
+
+  private track(blob: Blob): string {
+    const url = URL.createObjectURL(blob);
+    this.objectUrls.push(url);
+    return url;
+  }
+
+  private loadPhoto(): void {
+    if (!this.match?.id) return;
+    this.photoState = 'loading';
+    this.matchService.getPhoto(this.match.id).subscribe({
+      next: blob => {
+        this.photoObjectUrl = this.track(blob);
+        this.photoState = 'found';
+      },
+      error: () => {
+        this.photoObjectUrl = null;
+        this.photoState = 'error';
+      },
+    });
+  }
+
+  /** Nom cherché : celui de la fiche ; fonctions : mandats de la fiche (aident à reconnaître la bonne personne). */
+  searchWebPhotos(): void {
+    const name = this.yenteMeta.caption;
+    this.webSearch = { state: 'loading', candidates: [] };
+    this.matchService.searchPhotos(name, this.positions.slice(0, 3)).subscribe({
+      next: candidates => {
+        this.webSearch = { state: 'done', candidates };
+        candidates.forEach(c => {
+          this.matchService.photoThumbnail(c.thumbnailUrl).subscribe({
+            next: blob => (c as any).thumbUrl = this.track(blob),
+            error: () => { /* vignette indisponible : le cadre reste vide */ },
+          });
+        });
+      },
+      error: err => {
+        this.webSearch = { state: 'error', candidates: [], error: err?.error?.message || 'La recherche de photos a échoué.' };
+      },
+    });
+  }
+
+  closeWebSearch(): void {
+    this.webSearch = null;
+  }
+
+  retainPhoto(candidate: PhotoCandidate): void {
+    if (!this.match?.id || !this.webSearch) return;
+    this.webSearch.saving = candidate.imageUrl;
+    this.matchService.retainPhoto(this.match.id, candidate.imageUrl, candidate.pageUrl).subscribe({
+      next: updated => {
+        this.applyPhoto(updated);
+        this.webSearch = null;
+        this.loadPhoto();
+        this.alertService.success('Photo retenue pour cette revue.');
+      },
+      error: err => {
+        if (this.webSearch) this.webSearch.saving = undefined;
+        this.alertService.displayMessage('Photo non retenue', err?.error?.message || 'L\'image n\'a pas pu être récupérée.', 'error');
+      },
+    });
+  }
+
+  removePhoto(): void {
+    if (!this.match?.id) return;
+    this.photoBusy = true;
+    this.matchService.removePhoto(this.match.id).subscribe({
+      next: updated => {
+        this.applyPhoto(updated);
+        this.photoObjectUrl = null;
+        this.photoState = 'none';
+        this.photoBusy = false;
+      },
+      error: () => {
+        this.photoBusy = false;
+        this.alertService.displayMessage('Erreur', 'La photo n\'a pas pu être retirée.', 'error');
+      },
+    });
+  }
+
+  private applyPhoto(updated: ScreeningMatchDTO): void {
+    this.match.photoImageUrl = updated.photoImageUrl;
+    this.match.photoPageUrl = updated.photoPageUrl;
+    this.match.photoSelectedBy = updated.photoSelectedBy;
+    this.match.photoSelectedAt = updated.photoSelectedAt;
+  }
+
+  domainOf(url?: string): string {
+    if (!url) return '';
+    try {
+      return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+      return url;
+    }
+  }
+
+  /** Liens vers les sources de la fiche : pages officielles, Wikidata, site web de la personne. */
+  get sourceLinks(): { label: string; url: string }[] {
+    const links: { label: string; url: string }[] = [];
+    const seen = new Set<string>();
+    const add = (label: string, url?: string) => {
+      if (url && /^https?:\/\//i.test(url) && !seen.has(url)) {
+        seen.add(url);
+        links.push({ label, url });
+      }
+    };
+    this.sourceUrls.forEach(u => add(this.domainOf(u), u));
+    if (this.primaryOfficialProvider?.url) add(this.primaryOfficialProvider.name, this.primaryOfficialProvider.url);
+    (this.yenteProperties['wikidataId'] || []).forEach((q: string) => add(`Wikidata ${q}`, `https://www.wikidata.org/wiki/${q}`));
+    (this.yenteProperties['website'] || []).forEach((w: string) => add(this.domainOf(w), w));
+    return links.slice(0, 6);
+  }
+
+  /* ================= Comparatif ligne par ligne ================= */
+
+  /** Concordance d'un critère : même valeur, valeur différente, ou impossible à dire (une donnée manque). */
+  comparisonRows(): { label: string; client: string; target: string; verdict: 'same' | 'different' | 'unknown' }[] {
+    const clientName = this.getDisplayName();
+    const targetName = this.yenteMeta.caption;
+    const nameVerdict = this.sameWords(clientName, targetName) ? 'same' : 'different';
+
+    const clientDobIso = this.isoDate(this.client?.dateNaissance || this.client?.dateNaissanceRepresentantLegal);
+    const targetDobs: string[] = this.yenteProperties['birthDate'] || [];
+    let dobVerdict: 'same' | 'different' | 'unknown' = 'unknown';
+    if (clientDobIso && targetDobs.length) {
+      dobVerdict = targetDobs.some(d => clientDobIso.startsWith(String(d)) || String(d).startsWith(clientDobIso)) ? 'same' : 'different';
+    }
+
+    const clientIds = [this.client?.cin, this.client?.numeroPasseport, this.client?.numeroRegistreCommerce, this.client?.numeroIdFiscal]
+      .filter((v: any) => !!v).map((v: any) => String(v));
+    const targetIds = this.idNumbers.map(i => i.value);
+    let idVerdict: 'same' | 'different' | 'unknown' = 'unknown';
+    if (clientIds.length && targetIds.length) {
+      const norm = (s: string) => s.replace(/[^a-z0-9]/gi, '').toLowerCase();
+      idVerdict = clientIds.some(c => targetIds.some(t => norm(c) === norm(t))) ? 'same' : 'different';
+    }
+
+    return [
+      { label: 'Nom', client: clientName || '—', target: targetName || '—', verdict: nameVerdict },
+      { label: 'Date de naissance', client: this.clientDob, target: targetDobs.join(', ') || 'Non renseignée', verdict: dobVerdict },
+      {
+        label: 'Nationalité / pays', client: this.clientCountry, target: this.yenteCountry,
+        verdict: this.clientCountry === 'Non renseigné' || this.yenteCountry === 'Inconnu' ? 'unknown' : (this.isCountryMismatch ? 'different' : 'same'),
+      },
+      { label: 'Pièce d\'identité', client: clientIds.join(', ') || 'Non renseignée', target: targetIds.join(', ') || 'Non renseignée', verdict: idVerdict },
+    ];
+  }
+
+  private sameWords(a: string, b: string): boolean {
+    const words = (s: string) => new Set(s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1));
+    const wa = words(a || '');
+    const wb = words(b || '');
+    return wa.size > 0 && [...wa].every(w => wb.has(w));
+  }
+
+  private isoDate(value: any): string | null {
+    if (!value) return null;
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
   }
 
   applyQuickReason(reason: QuickReason) {

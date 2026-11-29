@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <!--
+      Configuration du filtrage sanctions et PEP (Administration > Filtrage sanctions et PEP), une seule ligne (id = 1).
+      Colonne vide = valeur de application.properties / variables d'environnement (swiftcheck.api.*, aml.suspect.threshold).
+      Le secret du client Keycloak est chiffré en AES-256-GCM (MailCredentialCrypto).
+    -->
+    <changeSet id="create-aml-screening-config" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="aml_screening_config"/>
+            </not>
+        </preConditions>
+        <createTable tableName="aml_screening_config">
+            <column name="id" type="BIGINT">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="service_url" type="VARCHAR(500)"/>
+            <column name="token_url" type="VARCHAR(500)"/>
+            <column name="client_id" type="VARCHAR(255)"/>
+            <column name="client_secret_enc" type="TEXT"/>
+            <column name="dataset" type="VARCHAR(100)"/>
+            <column name="suspect_threshold" type="DOUBLE"/>
+            <column name="timeout_ms" type="INT"/>
+            <column name="updated_at" type="DATETIME"/>
+            <column name="updated_by" type="VARCHAR(255)"/>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

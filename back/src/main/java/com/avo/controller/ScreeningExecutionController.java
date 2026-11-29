@@ -30,12 +30,15 @@ public class ScreeningExecutionController {
     private final YenteClientVerificationJob verificationJob;
     private final YenteAmlService yenteAmlService;
     private final ClientRepository clientRepository;
+    private final com.avo.services.ScreeningMatchService screeningMatchService;
 
-    public ScreeningExecutionController(ScreeningExecutionService service, com.avo.job.YenteClientVerificationJob verificationJob, YenteAmlService yenteAmlService, ClientRepository clientRepository) {
+    public ScreeningExecutionController(ScreeningExecutionService service, com.avo.job.YenteClientVerificationJob verificationJob, YenteAmlService yenteAmlService, ClientRepository clientRepository,
+            com.avo.services.ScreeningMatchService screeningMatchService) {
         this.service = service;
         this.verificationJob = verificationJob;
         this.yenteAmlService = yenteAmlService;
         this.clientRepository = clientRepository;
+        this.screeningMatchService = screeningMatchService;
     }
 
     @AuditAccess(action = AuditAction.DECLENCHEMENT_FILTRAGE, resource = "CLIENT", idParam = "", details = "Filtrage de tous les clients")
@@ -53,9 +56,18 @@ public class ScreeningExecutionController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * Vérifie un client et dit ce qui a été trouvé, pour la fenêtre « Correspondance détectée » :
+     * <ul>
+     *   <li>200 {@code {"status": "ALERTS", "pendingMatches": [...]}} : des correspondances attendent une décision ;</li>
+     *   <li>200 {@code {"status": "CLEAR", "pendingMatches": []}} : rien à examiner ;</li>
+     *   <li>503 {@code {"status": "FAILED", "message": ...}} : la vérification n'a pas pu être faite.</li>
+     * </ul>
+     * La décision reste humaine : la fenêtre ouvre la revue existante (faux positif, PEP, diligence, sanction).
+     */
     @AuditAccess(action = AuditAction.DECLENCHEMENT_FILTRAGE, resource = "CLIENT", idParam = "clientId")
     @PostMapping("/trigger-client/{clientId}")
-    public ResponseEntity<java.util.Map<String, String>> triggerClient(@PathVariable Long clientId) {
+    public ResponseEntity<java.util.Map<String, Object>> triggerClient(@PathVariable Long clientId) {
         ClientEntity client = clientRepository.findById(clientId)
                 .orElseThrow(() -> new RuntimeException("Client not found"));
         if (client.isDeleted()) {
@@ -63,9 +75,17 @@ public class ScreeningExecutionController {
                     org.springframework.http.HttpStatus.BAD_REQUEST,
                     "Impossible de lancer une vérification AML/KYC sur un client supprimé.");
         }
-        verificationJob.processAMLForClient(List.of(client));        
-        // List<AmlAnalysisResult> results = yenteAmlService.checkClientStatus(client);
-        return ResponseEntity.ok(java.util.Map.of("status", "OK"));
+        List<Long> failed = verificationJob.processAMLForClient(List.of(client));
+        if (failed.contains(clientId)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE).body(java.util.Map.of(
+                    "status", "FAILED",
+                    "message", "La vérification n'a pas pu être faite : le service de filtrage est indisponible ou mal configuré. "
+                            + "Réessayez plus tard ou vérifiez Administration > Filtrage sanctions et PEP."));
+        }
+        java.util.List<com.avo.dtos.ScreeningMatchDTO> pending = screeningMatchService.findPendingForClient(clientId);
+        return ResponseEntity.ok(java.util.Map.of(
+                "status", pending.isEmpty() ? "CLEAR" : "ALERTS",
+                "pendingMatches", pending));
     }
 
     

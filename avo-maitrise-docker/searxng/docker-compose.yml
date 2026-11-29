@@ -1,0 +1,58 @@
+# SearXNG d'avo-maitrise : recherche de photos à la demande d'un analyste (fenêtre de revue d'une correspondance).
+# Indépendant de toute autre instance : noms de conteneurs « avo-searxng* ».
+# Seul le back d'avo-maitrise l'appelle :
+#   - en Docker, par le réseau partagé : http://avo-searxng:8080/search (SEARXNG_URL du .env d'avo-app) ;
+#   - en local (back lancé depuis l'IDE) : http://localhost:8089/search.
+# L'instance n'a pas de limiteur anti-robots : le port n'est publié que sur 127.0.0.1, jamais sur internet.
+services:
+  avo-searxng-redis:
+    container_name: avo-searxng-redis
+    image: "redis:alpine"
+    command: redis-server --save "" --appendonly "no"
+    restart: always
+    networks:
+      - searxng
+    tmpfs:
+      - /var/lib/redis
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETGID
+      - SETUID
+      - DAC_OVERRIDE
+
+  avo-searxng:
+    container_name: avo-searxng
+    image: searxng/searxng:latest
+    restart: always
+    env_file:
+      - .env
+    networks:
+      - searxng
+      - shared-network
+    ports:
+      - "127.0.0.1:${AVO_SEARXNG_PORT:-8089}:8080"
+    volumes:
+      - ./searxng:/etc/searxng:rw
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:${AVO_SEARXNG_PORT:-8089}/
+      - SEARXNG_VALKEY_URL=redis://avo-searxng-redis:6379/0
+    depends_on:
+      - avo-searxng-redis
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+networks:
+  searxng:
+  shared-network:
+    external: true
+    name: ${NETWORK_NAME:-shared-network}

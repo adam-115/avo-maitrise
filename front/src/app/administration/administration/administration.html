@@ -499,6 +499,43 @@
       </div>
     </a>
 
+    <!-- Module 13: Filtrage sanctions et PEP (connexion au service de filtrage, seuil de décision) -->
+    <div (click)="navigateToAmlScreening()"
+      class="group relative flex flex-col justify-between cursor-pointer rounded-2xl bg-white border-2 border-slate-300 hover:border-orange-400 hover:shadow-xl transition-all duration-300 p-6 overflow-hidden">
+      <div
+        class="absolute top-0 inset-x-0 h-1 bg-transparent group-hover:bg-gradient-to-r group-hover:from-rose-500 group-hover:to-amber-500 transition-all">
+      </div>
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div
+            class="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-200 text-orange-600 flex items-center justify-center shadow-xs group-hover:bg-orange-600 group-hover:text-white transition-colors duration-200">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path>
+            </svg>
+          </div>
+          <span
+            class="p-2 rounded-xl bg-slate-50 group-hover:bg-orange-50 text-slate-400 group-hover:text-orange-600 transition-colors">
+            <svg class="w-5 h-5 transform group-hover:translate-x-1 transition-transform" fill="none"
+              stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </span>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-slate-900 group-hover:text-orange-700 transition-colors">
+            Filtrage sanctions et PEP
+          </h3>
+          <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+            Connexion au service de filtrage, seuil de décision des correspondances et test de connexion.
+          </p>
+        </div>
+      </div>
+      <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-orange-700">
+        <span class="group-hover:underline">Configurer le filtrage →</span>
+      </div>
+    </div>
+
     <!-- Module 12: Intégration Messagerie & Calendrier (Optionnel) -->
     <div (click)="navigateToMailConfiguration()"
       class="group relative flex flex-col justify-between cursor-pointer rounded-2xl bg-white border-2 border-slate-300 hover:border-blue-400 hover:shadow-xl transition-all duration-300 p-6 overflow-hidden">

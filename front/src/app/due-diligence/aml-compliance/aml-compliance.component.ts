@@ -645,26 +645,35 @@ export class AmlComplianceComponent implements OnInit {
       this.screeningMatchService.triggerUboScreening().subscribe({
         next: () => {
           this.triggeringSingleEntityId = null;
-          this.alertService.success('Vérification Yente terminée pour cet UBO.');
+          this.alertService.success('Vérification des bénéficiaires effectifs terminée.');
           this.loadData();
         },
         error: (err) => {
           console.error(err);
           this.triggeringSingleEntityId = null;
-          this.alertService.displayMessage('Erreur', 'Échec de vérification Yente.', 'error');
+          this.alertService.displayMessage('Vérification non faite', 'La vérification n\'a pas pu être faite. Réessayez plus tard.', 'error');
         }
       });
     } else {
       this.screeningExecutionService.triggerClient(row.id).subscribe({
-        next: () => {
+        next: (result: any) => {
           this.triggeringSingleEntityId = null;
-          this.alertService.success('Vérification Yente terminée pour ce client.');
+          const pending = result?.pendingMatches?.length || 0;
+          if (result?.status === 'ALERTS' && pending > 0) {
+            // La décision se prend dans la fiche conformité du client, qui ouvre la fenêtre « Correspondance détectée »
+            this.alertService.displayMessage('Correspondance détectée',
+              `${pending} correspondance${pending > 1 ? 's' : ''} à examiner pour ce client. `
+              + 'Ouvrez sa fiche conformité pour décider (faux positif, PEP, diligence ou sanction).', 'warning');
+          } else {
+            this.alertService.success('Vérification terminée : aucune correspondance à examiner.');
+          }
           this.loadData();
         },
         error: (err) => {
           console.error(err);
           this.triggeringSingleEntityId = null;
-          this.alertService.displayMessage('Erreur', 'Échec de vérification Yente.', 'error');
+          this.alertService.displayMessage('Vérification non faite',
+            err?.error?.message || 'La vérification du client n\'a pas pu être faite. Réessayez plus tard.', 'error');
         }
       });
     }

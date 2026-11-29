@@ -43,11 +43,9 @@ public class YenteClientVerificationJob {
     @Value("${aml.match.batch.size}")
     private int batchSize;
     
-    @Value("${aml.suspect.threshold}")
-    private double suspectThreshold;
-    
-    @Value("${aml.block.threshold}")
-    private double blockThreshold;
+    /** Seuil « suspect », modifiable à chaud dans Administration > Filtrage sanctions et PEP. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.avo.yente.config.AmlScreeningConfigService screeningConfig;
 
     // --- Required Mappers, Services and Repositories ---
     private final ObjectMapper objectMapper;
@@ -107,8 +105,11 @@ public class YenteClientVerificationJob {
      * Performs verification against Yente API for a batch of client entities.
      *
      * @param clientList List of client entities to verify
+     * @return identifiants des clients dont la vérification n'a pas pu être faite (service indisponible, erreur) :
+     *         pour eux, l'absence d'alerte ne veut pas dire « rien trouvé »
      */
-    public void processAMLForClient(List<ClientEntity> clientList) {
+    public List<Long> processAMLForClient(List<ClientEntity> clientList) {
+        List<Long> failedClientIds = new java.util.ArrayList<>();
 
         clientList.stream().filter(c -> c != null && !c.isDeleted()).forEach(client -> {
 
@@ -156,7 +157,7 @@ public class YenteClientVerificationJob {
                             currentYenteIds.add(yenteId);
 
                         // 5. If the match score meets the AML warning threshold
-                        if (matchScore >= suspectThreshold && yenteId != null) {
+                        if (matchScore >= screeningConfig.suspectThreshold() && yenteId != null) {
                             hasMatchAboveThreshold = true;
                             
                             // Check if this particular match was already identified previously
@@ -294,10 +295,12 @@ public class YenteClientVerificationJob {
                 screeningExecutionDTO.setExecutionMessage("Error: " + e.getMessage());
                 screeningExecutionDTO.setStatus(ScreeningExecutionStatus.FAILED);
                 screeningExecutionService.create(screeningExecutionDTO);
+                failedClientIds.add(client.getId());
                 e.printStackTrace();
             }
 
         });
+        return failedClientIds;
     }
 
     /**
@@ -383,7 +386,7 @@ public class YenteClientVerificationJob {
                             currentYenteIds.add(yenteId);
 
                         // 5. If the match score meets the AML suspect warning threshold
-                        if (matchScore >= suspectThreshold && yenteId != null) {
+                        if (matchScore >= screeningConfig.suspectThreshold() && yenteId != null) {
                             
                             // Mettre à jour le statut du client moral à VERIFICATION_AML_REQUIRED suite à une alerte UBO
                             if (ubo.getClientMoralId() != null) {

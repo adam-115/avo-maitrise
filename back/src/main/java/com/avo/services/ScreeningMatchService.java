@@ -205,7 +205,11 @@ public class ScreeningMatchService {
     public ScreeningMatchDTO update(ScreeningMatchDTO dto) {
         log.info("[ENTER] Executing update");
         ScreeningMatch entity = mapper.toEntity(dto);
-        
+        // Le DTO ne porte pas la photo archivée : la garder
+        if (dto.getId() != null) {
+            repository.findById(dto.getId()).ifPresent(entity::copyPhotoFrom);
+        }
+
         if (dto.getClientEntityDTO() != null && dto.getClientEntityDTO().getId() != null) {
             entity.setClient(clientRepository.findById(dto.getClientEntityDTO().getId()).orElse(null));
         } else if (dto.getUboDTO() != null && dto.getUboDTO().getClientMoralId() != null) {
@@ -220,6 +224,31 @@ public class ScreeningMatchService {
             entity.setScreeningExecution(screeningExecutionRepository.findById(dto.getScreeningExecutionDTO().getId()).orElse(null));
         }
         return mapper.toDto(repository.save(entity));
+    }
+
+    /**
+     * Alertes du client qui attendent une décision : pour chaque fiche trouvée, la correspondance la plus récente, si
+     * elle est encore {@code PENDING}. Triées du score le plus haut au plus bas. Sert à la fenêtre
+     * « Correspondance détectée ».
+     */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public java.util.List<ScreeningMatchDTO> findPendingForClient(Long clientId) {
+        java.util.Map<String, ScreeningMatch> latestByTarget = new java.util.HashMap<>();
+        for (ScreeningMatch m : repository.findByClientId(clientId)) {
+            String key = m.getYenteId() != null ? m.getYenteId() : String.valueOf(m.getId());
+            ScreeningMatch existing = latestByTarget.get(key);
+            boolean newer = existing == null
+                    || (m.getCreatedAt() != null && existing.getCreatedAt() != null && m.getCreatedAt().isAfter(existing.getCreatedAt()))
+                    || (m.getId() != null && existing.getId() != null && m.getId() > existing.getId());
+            if (newer) {
+                latestByTarget.put(key, m);
+            }
+        }
+        return latestByTarget.values().stream()
+                .filter(m -> m.getStatus() == com.avo.entities.ScreeningMatchStatus.PENDING)
+                .sorted(java.util.Comparator.comparing((ScreeningMatch m) -> m.getScore() == null ? 0.0 : m.getScore()).reversed())
+                .map(mapper::toDto)
+                .toList();
     }
 
     public Page<ScreeningMatchDTO> findByClientId(Long clientId, Pageable pageable) {

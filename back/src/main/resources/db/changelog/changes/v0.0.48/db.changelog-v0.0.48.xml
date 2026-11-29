@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <!--
+      Photo retenue par l'analyste pour la personne d'une correspondance (fenêtre de revue), une par correspondance :
+      trouvée par la recherche sur internet (SearXNG d'avo-maitrise), téléchargée et archivée dans MinIO.
+      Mêmes colonnes dans la table d'historique Envers (screening_matches_aud).
+    -->
+    <changeSet id="add-photo-to-screening-matches" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="screening_matches" columnName="photo_object_name"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="screening_matches">
+            <column name="photo_object_name" type="VARCHAR(500)"/>
+            <column name="photo_content_type" type="VARCHAR(100)"/>
+            <column name="photo_image_url" type="VARCHAR(2048)"/>
+            <column name="photo_page_url" type="VARCHAR(2048)"/>
+            <column name="photo_selected_by" type="VARCHAR(255)"/>
+            <column name="photo_selected_at" type="DATETIME(6)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add-photo-to-screening-matches-aud" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="screening_matches_aud"/>
+                <not>
+                    <columnExists tableName="screening_matches_aud" columnName="photo_object_name"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="screening_matches_aud">
+            <column name="photo_object_name" type="VARCHAR(500)"/>
+            <column name="photo_content_type" type="VARCHAR(100)"/>
+            <column name="photo_image_url" type="VARCHAR(2048)"/>
+            <column name="photo_page_url" type="VARCHAR(2048)"/>
+            <column name="photo_selected_by" type="VARCHAR(255)"/>
+            <column name="photo_selected_at" type="DATETIME(6)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

@@ -39,7 +39,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "admin", "super_admin")
                         
                         // 3b. Journal d'audit & configuration OAuth2 messagerie : administrateurs uniquement
-                        .requestMatchers("/api/audit/**", "/api/mail-integration/config").hasAnyRole("ADMIN", "SUPER_ADMIN", "admin", "super_admin")
+                        .requestMatchers("/api/audit/**", "/api/mail-integration/config", "/api/admin/aml-screening/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "admin", "super_admin")
 
                         // 4. All business API endpoints require authentication
                         .requestMatchers("/api/**").authenticated()

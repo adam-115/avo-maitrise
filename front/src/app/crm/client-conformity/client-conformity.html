@@ -75,7 +75,7 @@
           <span>Fiche Client</span>
         </button>
 
-        <!-- Bouton Vérification AML Yente -->
+        <!-- Bouton Vérification AML -->
         <button type="button" (click)="triggerClientVerification()" [disabled]="isVerifying"
           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 border-2 border-emerald-300 hover:bg-emerald-100 transition-all shadow-xs disabled:opacity-50 cursor-pointer">
           @if(isVerifying) {
@@ -83,7 +83,7 @@
             <span>Vérification en cours...</span>
           } @else {
             <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span>Vérifier AML (Yente)</span>
+            <span>Vérifier AML</span>
           }
         </button>
 
@@ -614,7 +614,7 @@
                 <details class="mt-2.5 group/details">
                   <summary class="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer list-none flex items-center gap-1.5 transition-colors">
                     <svg class="w-3.5 h-3.5 group-open/details:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                    <span>Détails des détections brutes Yente</span>
+                    <span>Détails des détections brutes</span>
                   </summary>
                   <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                     @for (result of getResultsFromRawResponse(exec.rawResponse); track result.id) {
@@ -668,11 +668,21 @@
 
   <!-- ================= MODALES ================= -->
   <!-- Analysis Modal -->
+  <!-- Correspondance détectée : la décision passe par la revue ci-dessous -->
+  @if (showScreeningAlert && screeningAlerts.length > 0) {
+    <app-screening-alert-dialog
+      [clientName]="getDisplayName(client)"
+      [matches]="screeningAlerts"
+      (examine)="onAlertExamine($event)"
+      (later)="onAlertLater()">
+    </app-screening-alert-dialog>
+  }
+
   @if (isAnalysisModalOpen && selectedMatch && client) {
-    <app-match-analysis-modal 
-      [match]="selectedMatch" 
+    <app-match-analysis-modal
+      [match]="selectedMatch"
       [client]="client"
-      (close)="closeAnalysisModal()"
+      (close)="onAnalysisModalClosed()"
       (decisionMade)="onDecisionMade($event)">
     </app-match-analysis-modal>
   }

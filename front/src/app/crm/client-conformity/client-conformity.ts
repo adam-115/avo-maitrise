@@ -16,6 +16,7 @@ import { ClientDiligenceStatusService } from '../../services/client-diligence-st
 import { DocumentService } from '../../services/document.service';
 
 import { MatchAnalysisModal } from './match-analysis-modal';
+import { ScreeningAlertDialog } from './screening-alert-dialog';
 import { AssignFormModalComponent } from '../../due-diligence/assign-form-modal/assign-form-modal.component';
 import { DocumentDialog } from '../../document/document-dialog/document-dialog';
 import { ClientStatusAlertComponent } from '../../shared/components/client-status-alert/client-status-alert.component';
@@ -23,7 +24,7 @@ import { ClientStatusAlertComponent } from '../../shared/components/client-statu
 @Component({
   selector: 'app-client-conformity',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatchAnalysisModal, AssignFormModalComponent, DocumentDialog, TranslatePipe, ClientStatusAlertComponent],
+  imports: [CommonModule, FormsModule, RouterModule, MatchAnalysisModal, ScreeningAlertDialog, AssignFormModalComponent, DocumentDialog, TranslatePipe, ClientStatusAlertComponent],
   templateUrl: './client-conformity.html',
   styleUrl: './client-conformity.css'
 })
@@ -218,6 +219,72 @@ export class ClientConformity implements OnInit {
     this.isAnalysisModalOpen = false;
   }
 
+  /* ---------- Fenêtre « Correspondance détectée » ---------- */
+
+  /** Correspondances en attente de décision, affichées dans la fenêtre d'alerte. */
+  screeningAlerts: ScreeningMatchDTO[] = [];
+  showScreeningAlert = false;
+  /** La revue en cours a été ouverte depuis la fenêtre d'alerte : on y revient tant qu'il reste des correspondances. */
+  private reviewingFromAlert = false;
+
+  private openScreeningAlert(matches: ScreeningMatchDTO[]) {
+    this.screeningAlerts = matches;
+    this.showScreeningAlert = matches.length > 0;
+  }
+
+  onAlertExamine(match: ScreeningMatchDTO) {
+    this.showScreeningAlert = false;
+    this.reviewingFromAlert = true;
+    this.openAnalysisModal(match);
+  }
+
+  onAlertLater() {
+    this.showScreeningAlert = false;
+    this.reviewingFromAlert = false;
+  }
+
+  /** Revue fermée sans décision : retour à la liste des correspondances si elle venait de la fenêtre d'alerte. */
+  onAnalysisModalClosed() {
+    this.closeAnalysisModal();
+    if (this.reviewingFromAlert) {
+      this.showScreeningAlert = this.screeningAlerts.length > 0;
+    }
+  }
+
+  /** Après une décision prise depuis la fenêtre d'alerte, la rouvre s'il reste des correspondances à examiner. */
+  private refreshScreeningAlerts(clientId: string) {
+    this.screeningMatchService.getPendingByClientId(clientId).subscribe({
+      next: pending => {
+        this.screeningAlerts = pending;
+        this.showScreeningAlert = this.reviewingFromAlert && pending.length > 0;
+        if (pending.length === 0) {
+          this.reviewingFromAlert = false;
+        }
+      },
+      error: () => (this.reviewingFromAlert = false),
+    });
+  }
+
+  /**
+   * À l'ouverture de la fiche : si des correspondances attendent une décision (trouvées par exemple par la
+   * vérification de nuit), la fenêtre d'alerte s'affiche, une fois par session et par client.
+   */
+  private showPendingAlertsOnce(clientId: string) {
+    const key = `screening-alert-shown-${clientId}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+    } catch { /* stockage indisponible : on affiche quand même */ }
+    this.screeningMatchService.getPendingByClientId(clientId).subscribe({
+      next: pending => {
+        if (pending.length > 0) {
+          this.openScreeningAlert(pending);
+          try { sessionStorage.setItem(key, '1'); } catch { /* sans effet */ }
+        }
+      },
+      error: () => { /* la fiche reste utilisable sans la fenêtre */ },
+    });
+  }
+
   getClientRegistration(client: any): string {
     if (!client) return '';
     return client.numeroRegistreCommerce || client.numeroIdFiscal || client.cin || client.numeroRegistreNational || '';
@@ -349,6 +416,9 @@ export class ClientConformity implements OnInit {
 
       this.loadAmlHistory(clientId);
       this.loadClient(clientId);
+      if (this.reviewingFromAlert) {
+        this.refreshScreeningAlerts(clientId);
+      }
     }
     this.closeAnalysisModal();
   }
@@ -426,6 +496,7 @@ export class ClientConformity implements OnInit {
       const id = params['id'];
       if (id) {
         this.loadClient(id);
+        this.showPendingAlertsOnce(String(id));
       } else {
         this.isLoading = false;
       }
@@ -609,7 +680,7 @@ export class ClientConformity implements OnInit {
           try {
             matchResponse = JSON.parse(res);
           } catch {
-            this.alertService.displayMessage('Erreur', 'Format de réponse invalide depuis Yente.', 'error');
+            this.alertService.displayMessage('Erreur', 'Réponse du service de filtrage illisible.', 'error');
             return;
           }
         } else {
@@ -648,7 +719,7 @@ export class ClientConformity implements OnInit {
       error: (err) => {
         this.isAmlLoading = false;
         console.error(err);
-        this.alertService.displayMessage('Erreur', 'Impossible de contacter le service Yente.', 'error');
+        this.alertService.displayMessage('Erreur', 'Impossible de contacter le service de filtrage.', 'error');
       }
     });
   }
@@ -659,13 +730,21 @@ export class ClientConformity implements OnInit {
     this.screeningExecutionService.triggerClient(this.client.id).subscribe({
       next: (result) => {
         this.isVerifying = false;
-        this.alertService.success('Vérification AML terminée pour le client.');
-        this.loadClient(String(this.client!.id));
+        const clientId = String(this.client!.id);
+        this.loadClient(clientId);
+        const pending: ScreeningMatchDTO[] = result?.pendingMatches || [];
+        if (result?.status === 'ALERTS' && pending.length > 0) {
+          // Correspondance détectée : l'utilisateur décide, via la revue existante
+          this.openScreeningAlert(pending);
+        } else {
+          this.alertService.success('Vérification terminée : aucune correspondance à examiner.');
+        }
       },
       error: (err) => {
         this.isVerifying = false;
         console.error(err);
-        this.alertService.displayMessage('Erreur', 'Erreur lors de la vérification AML du client.', 'error');
+        this.alertService.displayMessage('Vérification non faite',
+          err?.error?.message || 'La vérification du client n\'a pas pu être faite. Réessayez plus tard.', 'error');
       }
     });
   }

@@ -312,6 +312,23 @@ export interface ScreeningMatchDTO {
   reviewedBy?: string;
   yenteLastUpdate?: string;
   clientVersionAtReview?: number;
+  /** Photo retenue pour cette revue (servie par /api/screening/matches/{id}/photo). */
+  photoImageUrl?: string;
+  photoPageUrl?: string;
+  photoSelectedBy?: string;
+  photoSelectedAt?: Date | string;
+}
+
+/** Photo candidate trouvée sur internet pour la personne d'une correspondance (non vérifiée). */
+export interface PhotoCandidate {
+  imageUrl: string;
+  thumbnailUrl: string;
+  pageUrl: string;
+  title: string;
+  domain: string;
+  engine: string;
+  score: number;
+  reasons: string[];
 }
 
 export enum FormType {

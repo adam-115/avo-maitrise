@@ -1,0 +1,162 @@
+<div class="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto space-y-6 font-sans min-h-full">
+
+  <!-- En-tête -->
+  <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm relative overflow-hidden">
+    <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500"></div>
+    <div class="space-y-1">
+      <button type="button" (click)="goBack()"
+        class="text-xs font-bold text-slate-500 hover:text-indigo-600 inline-flex items-center gap-1 mb-1 cursor-pointer">
+        ← Retour à l'Administration
+      </button>
+      <h1 class="text-2xl font-black text-slate-900 tracking-tight">Filtrage sanctions et PEP</h1>
+      <p class="text-xs sm:text-sm text-slate-500">
+        Connexion au service qui vérifie vos clients et bénéficiaires effectifs contre les listes de sanctions et de
+        personnes politiquement exposées, et seuil à partir duquel une correspondance est à examiner.
+        Les modifications s'appliquent sans redémarrage.
+      </p>
+    </div>
+    <div *ngIf="current" class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
+      <span class="px-2.5 py-1 rounded-full font-bold border"
+        [ngClass]="current.secretConfigured ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'">
+        Secret : {{ current.secretConfigured ? 'configuré ✓' : 'non configuré' }}
+      </span>
+      <span class="px-2.5 py-1 rounded-full font-bold border bg-slate-100 text-slate-600 border-slate-200">
+        {{ current.savedInDatabase ? 'Réglé depuis cet écran' : 'Valeurs du fichier de configuration du serveur' }}
+      </span>
+      <span *ngIf="current.updatedAt" class="text-slate-500">
+        Dernière modification le {{ current.updatedAt | date:'dd/MM/yyyy à HH:mm' }}<span *ngIf="current.updatedBy"> par {{ current.updatedBy }}</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div *ngIf="errorMessage()" class="bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3 rounded-xl">{{ errorMessage() }}</div>
+  <div *ngIf="successMessage()" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 rounded-xl">{{ successMessage() }}</div>
+
+  <div *ngIf="isLoading()" class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-400">
+    Chargement de la configuration…
+  </div>
+
+  <form *ngIf="!isLoading()" (ngSubmit)="save()" class="space-y-6">
+
+    <!-- Connexion -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <div class="border-b border-slate-100 pb-3">
+        <h2 class="text-base font-bold text-slate-900">Connexion au service de filtrage</h2>
+        <p class="text-xs text-slate-500">Valeurs fournies par l'administrateur du service de filtrage.</p>
+      </div>
+
+      <div>
+        <label for="serviceUrl" class="block text-xs font-bold text-slate-600 uppercase mb-1">Adresse du service</label>
+        <input id="serviceUrl" name="serviceUrl" type="url" [(ngModel)]="form.serviceUrl" required placeholder="https://filtrage.exemple.fr"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono" />
+      </div>
+      <div>
+        <label for="tokenUrl" class="block text-xs font-bold text-slate-600 uppercase mb-1">Adresse d'obtention des jetons</label>
+        <input id="tokenUrl" name="tokenUrl" type="url" [(ngModel)]="form.tokenUrl" required
+          placeholder="https://auth.exemple.fr/realms/…/protocol/openid-connect/token"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono" />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="clientId" class="block text-xs font-bold text-slate-600 uppercase mb-1">Identifiant du client</label>
+          <input id="clientId" name="clientId" type="text" [(ngModel)]="form.clientId" required placeholder="avo-maitrise-cabinet"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono" />
+        </div>
+        <div>
+          <label for="clientSecret" class="block text-xs font-bold text-slate-600 uppercase mb-1">Secret du client</label>
+          <div class="flex gap-2">
+            <input id="clientSecret" name="clientSecret" [type]="showSecret ? 'text' : 'password'" [(ngModel)]="form.clientSecret"
+              autocomplete="new-password"
+              [placeholder]="current?.secretConfigured ? '•••••••• (laisser vide pour garder l’actuel)' : 'Coller le secret'"
+              class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono" />
+            <button type="button" (click)="showSecret = !showSecret"
+              class="px-3 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">
+              {{ showSecret ? 'Masquer' : 'Afficher' }}
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Chiffré en base, jamais réaffiché.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="dataset" class="block text-xs font-bold text-slate-600 uppercase mb-1">Listes interrogées</label>
+          <input id="dataset" name="dataset" type="text" [(ngModel)]="form.dataset" required placeholder="default"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono" />
+          <p class="text-[11px] text-slate-500 mt-1">« default » : toutes les listes accordées par le service.</p>
+        </div>
+        <div>
+          <label for="timeout" class="block text-xs font-bold text-slate-600 uppercase mb-1">Délai maximal d'une réponse</label>
+          <div class="flex items-center gap-2">
+            <input id="timeout" name="timeout" type="number" min="1" max="120" [(ngModel)]="timeoutSeconds"
+              class="w-28 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+            <span class="text-sm text-slate-500">secondes</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Seuil de décision -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <div class="border-b border-slate-100 pb-3">
+        <h2 class="text-base font-bold text-slate-900">Seuil de décision</h2>
+        <p class="text-xs text-slate-500">
+          Ressemblance entre le client et une fiche des listes, de 50 % à 100 %. À partir du seuil « suspect », la
+          correspondance est enregistrée et doit être examinée par un analyste ; en dessous, elle est ignorée.
+        </p>
+      </div>
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+        <label for="suspect" class="text-sm font-bold text-slate-700 sm:w-40">Seuil « suspect »</label>
+        <input id="suspect" name="suspect" type="range" min="50" max="100" step="1" [(ngModel)]="suspectPercent"
+          class="flex-1 accent-orange-600" />
+        <div class="flex items-center gap-1">
+          <input name="suspectNumber" type="number" min="50" max="100" [(ngModel)]="suspectPercent"
+            class="w-20 rounded-xl border border-slate-300 px-3 py-2 text-sm text-right tabular-nums" />
+          <span class="text-sm text-slate-500">%</span>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">
+        Plus le seuil est bas, plus il y a de correspondances à examiner (homonymes compris) ; plus il est haut, plus
+        le risque de manquer une personne visée augmente.
+      </p>
+    </div>
+
+    <!-- Test de connexion -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Tester la connexion</h2>
+          <p class="text-xs text-slate-500">Vérifie les valeurs saisies ci-dessus, sans les enregistrer ni lancer de vérification.</p>
+        </div>
+        <button type="button" (click)="test()" [disabled]="isTesting()"
+          class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-700 disabled:opacity-50 cursor-pointer">
+          {{ isTesting() ? 'Test en cours…' : 'Tester la connexion' }}
+        </button>
+      </div>
+
+      <div *ngIf="testResult() as result" class="rounded-xl border p-4 space-y-2"
+        [ngClass]="result.ok ? 'border-emerald-200 bg-emerald-50' : 'border-red-200 bg-red-50'">
+        <p class="text-sm font-black" [ngClass]="result.ok ? 'text-emerald-800' : 'text-red-800'">
+          {{ result.ok ? 'Connexion réussie' : 'La connexion a échoué' }}
+        </p>
+        <ul class="space-y-1.5">
+          <li *ngFor="let step of result.steps" class="flex items-start gap-2 text-sm">
+            <span class="mt-0.5 w-5 h-5 shrink-0 rounded-full flex items-center justify-center text-[11px] font-black text-white"
+              [ngClass]="step.ok ? 'bg-emerald-600' : 'bg-red-600'">{{ step.ok ? '✓' : '✕' }}</span>
+            <span><b class="text-slate-800">{{ step.label }}</b> <span class="text-slate-600">— {{ step.message }}</span></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-3">
+      <button type="button" (click)="load()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">
+        Annuler les modifications
+      </button>
+      <button type="submit" [disabled]="isSaving()"
+        class="px-5 py-2 rounded-xl bg-orange-600 text-white text-sm font-bold hover:bg-orange-500 disabled:opacity-50 cursor-pointer">
+        {{ isSaving() ? 'Enregistrement…' : 'Enregistrer' }}
+      </button>
+    </div>
+  </form>
+</div>

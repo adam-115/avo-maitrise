@@ -75,7 +75,53 @@ public class ScreeningMatch {
     @Column(name = "client_version_at_review")
     private Long clientVersionAtReview;
 
+    // --- Photo retenue par l'analyste pour cette revue (recherche sur internet, archivée dans MinIO) ---
+
+    /** Objet MinIO de la photo archivée ; jamais exposé au front (servie par /api/screening/matches/{id}/photo). */
+    @Column(name = "photo_object_name", length = 500)
+    private String photoObjectName;
+
+    @Column(name = "photo_content_type", length = 100)
+    private String photoContentType;
+
+    /** Adresse d'origine de l'image. */
+    @Column(name = "photo_image_url", length = 2048)
+    private String photoImageUrl;
+
+    /** Page où l'image est publiée : ce qui la rattache à la personne. */
+    @Column(name = "photo_page_url", length = 2048)
+    private String photoPageUrl;
+
+    @Column(name = "photo_selected_by")
+    private String photoSelectedBy;
+
+    @Column(name = "photo_selected_at")
+    private LocalDateTime photoSelectedAt;
+
     public ScreeningMatch() {}
+
+    public String getPhotoObjectName() { return photoObjectName; }
+    public void setPhotoObjectName(String photoObjectName) { this.photoObjectName = photoObjectName; }
+    public String getPhotoContentType() { return photoContentType; }
+    public void setPhotoContentType(String photoContentType) { this.photoContentType = photoContentType; }
+    public String getPhotoImageUrl() { return photoImageUrl; }
+    public void setPhotoImageUrl(String photoImageUrl) { this.photoImageUrl = photoImageUrl; }
+    public String getPhotoPageUrl() { return photoPageUrl; }
+    public void setPhotoPageUrl(String photoPageUrl) { this.photoPageUrl = photoPageUrl; }
+    public String getPhotoSelectedBy() { return photoSelectedBy; }
+    public void setPhotoSelectedBy(String photoSelectedBy) { this.photoSelectedBy = photoSelectedBy; }
+    public LocalDateTime getPhotoSelectedAt() { return photoSelectedAt; }
+    public void setPhotoSelectedAt(LocalDateTime photoSelectedAt) { this.photoSelectedAt = photoSelectedAt; }
+
+    /** Reprend la photo d'une autre version de la même correspondance (mise à jour depuis un DTO, qui ne la porte pas). */
+    public void copyPhotoFrom(ScreeningMatch other) {
+        this.photoObjectName = other.photoObjectName;
+        this.photoContentType = other.photoContentType;
+        this.photoImageUrl = other.photoImageUrl;
+        this.photoPageUrl = other.photoPageUrl;
+        this.photoSelectedBy = other.photoSelectedBy;
+        this.photoSelectedAt = other.photoSelectedAt;
+    }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

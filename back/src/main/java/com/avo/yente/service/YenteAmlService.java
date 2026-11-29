@@ -26,65 +26,23 @@ public class YenteAmlService {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(YenteAmlService.class);
 
-    private final double blockThreshold;
-    private final double suspectThreshold;
+    /** Seuil « suspect », modifiable à chaud dans Administration > Filtrage sanctions et PEP. */
+    private final com.avo.yente.config.AmlScreeningConfigService screeningConfig;
 
     private final YenteApiClient yenteApiClient;
     private final ClientRepository clientrepository;
     private final ScreeningExecutionService screeningLogMatchService;
 
+    // Aucun blocage automatique : une correspondance crée une alerte, et c'est l'analyste qui décide (revue de la
+    // correspondance : faux positif, PEP, diligence, sanction). L'ancien checkClientAndSave, qui bloquait sans revue et
+    // n'était appelé nulle part, a été retiré avec le paramètre aml.block.threshold, inutilisé.
     public YenteAmlService(YenteApiClient yenteApiClient, ClientRepository clientDao,
-            @Value("${aml.block.threshold}") double blockThreshold,
-            @Value("${aml.suspect.threshold}") double suspectThreshold,
+            com.avo.yente.config.AmlScreeningConfigService screeningConfig,
             ScreeningExecutionService screeningLogMatchService) {
-        this.blockThreshold = blockThreshold;
-        this.suspectThreshold = suspectThreshold;
+        this.screeningConfig = screeningConfig;
         this.yenteApiClient = yenteApiClient;
         this.clientrepository = clientDao;
         this.screeningLogMatchService = screeningLogMatchService;
-    }
-
-    /**
-     * Executes the overall AML verification flow for a client.
-     * Fetches the client by ID, triggers the Yente status check, and updates the
-     * client entity
-     * with the latest match score and sanctions status before saving it back to the
-     * database.
-     *
-     * @param clientId The ID of the client to verify
-     * @return The complete AML analysis result
-     */
-    public AmlAnalysisResult checkClientAndSave(Long clientId) {
-        log.info("[ENTER] Executing checkClientAndSave");
-        log.info("Starting AML verification for client ID: {}", clientId);
-        ClientEntity client = clientrepository.findById(clientId)
-                .orElseThrow(() -> new RuntimeException("Client not found"));
-
-        List<AmlAnalysisResult> result = checkClientStatus(client);
-        AmlAnalysisResult bestResult;
-
-        if (result == null || result.isEmpty()) {
-            log.info("No AML matches found for client ID: {}", clientId);
-            bestResult = new AmlAnalysisResult();
-            bestResult.setStatus("OK");
-            bestResult.setMatchScore(0.0);
-            client.setClientStatus(com.avo.entities.ClientStatus.AML_VALIDATED);
-        } else {
-            bestResult = result.get(0);
-            // Map AML status string to ClientStatus enum
-            String amlStatus = bestResult.getStatus();
-            if ("OK".equalsIgnoreCase(amlStatus)) {
-                client.setClientStatus(com.avo.entities.ClientStatus.AML_VALIDATED);
-            } else if ("SUSPECT".equalsIgnoreCase(amlStatus)) {
-                client.setClientStatus(com.avo.entities.ClientStatus.VERIFICATION_AML_REQUIRED);
-            } else if ("BLOCKED".equalsIgnoreCase(amlStatus)) {
-                client.setClientStatus(com.avo.entities.ClientStatus.BLOCKED);
-            }
-        }
-
-        clientrepository.save(client);
-        log.info("AML verification completed for client ID: {}. Status: {}", clientId, client.getClientStatus());
-        return bestResult;
     }
 
     /**
@@ -293,7 +251,7 @@ public class YenteAmlService {
         log.info("Found {} potential matches from Yente", matches.size());
 
         // Focus load all math > aml.suspect.threshold=60
-        // aml.block.threshold=80
+        // (seuil « suspect » : Administration > Filtrage sanctions et PEP)
         // aml.ignore.threshold=40
 
         for (YenteMatchResult match : matches) {
@@ -305,7 +263,7 @@ public class YenteAmlService {
             amlAnalysisResult.setMatchScore(match.score());
             amlAnalysisResult.setReferents(match.referents());
 
-            if (match.score() >= suspectThreshold) {
+            if (match.score() >= screeningConfig.suspectThreshold()) {
                 // extract the yent ID
                 amlAnalysisResult.setYenteId(match.id());
 

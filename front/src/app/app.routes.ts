@@ -244,6 +244,10 @@ export const routes: Routes = [
         loadComponent: () => import('./administration/audit-journal/audit-journal').then(m => m.AuditJournal),
       },
       {
+        path: 'aml-screening',
+        loadComponent: () => import('./administration/aml-screening/aml-screening-config.component').then(m => m.AmlScreeningConfigComponent),
+      },
+      {
         path: 'mail-configuration',
         loadComponent: () => import('./administration/mail-configuration/mail-configuration.component').then(m => m.MailConfigurationComponent),
       },

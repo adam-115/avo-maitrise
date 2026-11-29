@@ -11,5 +11,7 @@ public enum AuditAction {
     /** Données lues par l'assistant IA pour le compte de l'utilisateur. */
     ACCES_IA,
     /** Déclenchement manuel d'un filtrage sanctions / personnes politiquement exposées. */
-    DECLENCHEMENT_FILTRAGE
+    DECLENCHEMENT_FILTRAGE,
+    /** Modification d'un paramétrage d'administration (ex. filtrage sanctions et PEP) ; jamais les secrets. */
+    MODIFICATION_CONFIGURATION
 }

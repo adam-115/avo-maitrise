@@ -1,0 +1,56 @@
+<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6" role="alertdialog" aria-modal="true"
+  aria-labelledby="screening-alert-title" aria-describedby="screening-alert-text">
+  <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]"></div>
+
+  <div class="relative w-full sm:max-w-2xl max-h-[92vh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden">
+    <div class="h-1.5 bg-gradient-to-r from-red-500 via-orange-500 to-amber-500"></div>
+
+    <div class="px-5 sm:px-6 pt-5 pb-4 border-b border-slate-200 flex items-start gap-4">
+      <div class="w-11 h-11 shrink-0 rounded-2xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center text-xl font-black" aria-hidden="true">!</div>
+      <div class="min-w-0">
+        <h2 id="screening-alert-title" class="text-lg font-black text-slate-900 leading-tight">Correspondance détectée</h2>
+        <p id="screening-alert-text" class="text-sm text-slate-600 mt-1">
+          <b>{{ clientName || 'Ce client' }}</b> ressemble à {{ rows.length }} fiche{{ rows.length > 1 ? 's' : '' }}
+          des listes de sanctions et de personnes politiquement exposées. Un analyste doit examiner chaque correspondance
+          et décider, avec une justification.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4">
+      <ul class="space-y-2.5">
+        <li *ngFor="let row of rows" class="rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span class="font-bold text-slate-900 break-words">{{ row.name }}</span>
+              <span class="text-sm font-black tabular-nums"
+                [ngClass]="row.scorePercent >= 90 ? 'text-red-700' : row.scorePercent >= 70 ? 'text-orange-700' : 'text-amber-700'">
+                {{ row.scorePercent }} %
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold" [ngClass]="natures[row.nature].css">
+                {{ natures[row.nature].label }}
+              </span>
+              <span *ngFor="let list of row.lists" class="px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-mono text-slate-600">{{ list }}</span>
+            </div>
+          </div>
+          <button type="button" (click)="examine.emit(row.match)"
+            class="shrink-0 px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-700 cursor-pointer">
+            Examiner
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="px-5 sm:px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <p class="text-xs text-slate-500">
+        Tant qu'aucune décision n'est prise, le client reste en « vérification AML requise ».
+      </p>
+      <button type="button" (click)="later.emit()"
+        class="shrink-0 px-4 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-200 cursor-pointer">
+        Décider plus tard
+      </button>
+    </div>
+  </div>
+</div>

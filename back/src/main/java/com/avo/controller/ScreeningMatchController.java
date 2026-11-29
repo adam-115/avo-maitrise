@@ -76,6 +76,13 @@ public class ScreeningMatchController {
         return ResponseEntity.ok(service.findByClientId(clientId, pageable));
     }
 
+    /** Alertes du client qui attendent une décision (fenêtre « Correspondance détectée » à l'ouverture de la fiche). */
+    @AuditAccess(action = AuditAction.CONSULTATION, resource = "CLIENT", idParam = "clientId", details = "Alertes LCB-FT en attente du client")
+    @GetMapping("/pending/by-client/{clientId}")
+    public ResponseEntity<java.util.List<ScreeningMatchDTO>> findPendingByClientId(@PathVariable Long clientId) {
+        return ResponseEntity.ok(service.findPendingForClient(clientId));
+    }
+
     @AuditAccess(action = AuditAction.CONSULTATION, resource = "UBO", idParam = "uboId", details = "Alertes LCB-FT du bénéficiaire effectif")
     @GetMapping("/by-ubo/{uboId}")
     public ResponseEntity<Page<ScreeningMatchDTO>> findByUboId(@PathVariable Long uboId, Pageable pageable) {

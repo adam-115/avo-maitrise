@@ -91,6 +91,21 @@ public class ScreeningMatchDTO {
     public Long getClientVersionAtReview() { return clientVersionAtReview; }
     public void setClientVersionAtReview(Long clientVersionAtReview) { this.clientVersionAtReview = clientVersionAtReview; }
 
+    // --- Photo retenue pour cette revue (lecture seule : modifiée par /api/screening/matches/{id}/photo) ---
+    private String photoImageUrl;
+    private String photoPageUrl;
+    private String photoSelectedBy;
+    private LocalDateTime photoSelectedAt;
+
+    public String getPhotoImageUrl() { return photoImageUrl; }
+    public void setPhotoImageUrl(String photoImageUrl) { this.photoImageUrl = photoImageUrl; }
+    public String getPhotoPageUrl() { return photoPageUrl; }
+    public void setPhotoPageUrl(String photoPageUrl) { this.photoPageUrl = photoPageUrl; }
+    public String getPhotoSelectedBy() { return photoSelectedBy; }
+    public void setPhotoSelectedBy(String photoSelectedBy) { this.photoSelectedBy = photoSelectedBy; }
+    public LocalDateTime getPhotoSelectedAt() { return photoSelectedAt; }
+    public void setPhotoSelectedAt(LocalDateTime photoSelectedAt) { this.photoSelectedAt = photoSelectedAt; }
+
     public static ScreeningMatchDTOBuilder builder() {
         return new ScreeningMatchDTOBuilder();
     }

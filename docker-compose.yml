@@ -10,7 +10,10 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/si-legale?serverTimezone=UTC
       - SPRING_DATASOURCE_USERNAME=root
       - SPRING_DATASOURCE_PASSWORD=adam
-      - YENTE_API_URL=http://host.docker.internal:8000
+      - SWIFTCHECK_API_URL=http://host.docker.internal:8087
+      - SWIFTCHECK_TOKEN_URL=https://si-legal-auth.duckdns.org/realms/swift-check-test/protocol/openid-connect/token
+      - SWIFTCHECK_CLIENT_ID=avo-maitrise-igri
+      - SWIFTCHECK_CLIENT_SECRET=${SWIFTCHECK_CLIENT_SECRET}
       - MINIO_URL=http://host.docker.internal:9000
       - QDRANT_HOST=host.docker.internal
       - OLLAMA_BASE_URL=http://host.docker.internal:11434

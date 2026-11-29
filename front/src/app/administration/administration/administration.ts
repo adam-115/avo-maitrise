@@ -62,6 +62,10 @@ export class Administration {
     this.router.navigate(['home', 'mail-configuration']);
   }
 
+  navigateToAmlScreening(): void {
+    this.router.navigate(['home', 'aml-screening']);
+  }
+
   toggleMailIntegration(event: Event): void {
     event.stopPropagation();
     if (this.togglingMailIntegration) return;
