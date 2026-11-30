@@ -32,9 +32,36 @@ public class ScreeningExecutionService {
         this.uboRepository = uboRepository;
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Page<ScreeningExecutionDTO> findAll(Pageable pageable) {
-        log.info("[ENTER] Executing findAll");
-        return screeningExecutionRepository.findAll(pageable).map(mapper::toDto);
+        log.info("[ENTER] Executing findAll (lightweight summary)");
+        return screeningExecutionRepository.findSummaryRows(pageable).map(this::toSummaryDto);
+    }
+
+    /**
+     * Projection légère pour la liste (/home/aml-compliance) :
+     * exclut rawResponse et les collections lazy du client.
+     */
+    private ScreeningExecutionDTO toSummaryDto(Object[] row) {
+        ScreeningExecutionDTO dto = new ScreeningExecutionDTO();
+        dto.setId((Long) row[0]);
+        dto.setCreatedAt((java.time.LocalDateTime) row[1]);
+        dto.setExecutionMessage((String) row[2]);
+        dto.setStatus((com.avo.entities.ScreeningExecutionStatus) row[3]);
+
+        if (row[4] instanceof com.avo.entities.ClientEntity clientEntity) {
+            dto.setClientEntityDTO(com.avo.services.ClientService.toListDto(clientEntity));
+        }
+
+        if (row[5] != null) {
+            com.avo.dtos.UBODTO uboDto = new com.avo.dtos.UBODTO();
+            uboDto.setId((Long) row[5]);
+            uboDto.setFullName((String) row[6]);
+            uboDto.setClientMoralId((Long) row[7]);
+            dto.setUboDTO(uboDto);
+        }
+
+        return dto;
     }
 
     public Page<ScreeningExecutionDTO> search(Predicate predicate, Pageable pageable) {

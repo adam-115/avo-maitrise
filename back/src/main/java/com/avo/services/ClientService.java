@@ -33,19 +33,65 @@ public class ClientService {
         this.dossierRepository = dossierRepository;
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Page<ClientEntityDTO> findAll(Pageable pageable) {
         log.info("[ENTER] Executing findAll");
-        return repository.findByDeletedFalse(pageable).map(mapper::toDto);
+        return repository.findByDeletedFalse(pageable).map(ClientService::toListDto);
     }
 
     public Page<ClientEntityDTO> findAllWithFilters(String searchTerm, String type, com.avo.entities.ClientStatus status, String risk, Pageable pageable) {
         return findAllWithFilters(searchTerm, type, status, risk, "ACTIVE", pageable);
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Page<ClientEntityDTO> findAllWithFilters(String searchTerm, String type, com.avo.entities.ClientStatus status, String risk, String deletedFilter, Pageable pageable) {
         log.info("[ENTER] Executing findAllWithFilters (deletedFilter={})", deletedFilter);
         String effectiveDeletedFilter = (deletedFilter == null || deletedFilter.isBlank()) ? "ACTIVE" : deletedFilter.toUpperCase();
-        return repository.searchWithFilters(searchTerm, type, status, risk, effectiveDeletedFilter, pageable).map(mapper::toDto);
+        return repository.searchWithFilters(searchTerm, type, status, risk, effectiveDeletedFilter, pageable).map(ClientService::toListDto);
+    }
+
+    /**
+     * Projection légère pour les listes paginées (/home/crm, /home/aml-compliance) :
+     * évite le problème N+1 Hibernate (ne charge ni documents, ni contacts, ni ubos, ni screeningMatchs).
+     */
+    public static ClientEntityDTO toListDto(ClientEntity c) {
+        if (c == null) {
+            return null;
+        }
+        ClientEntityDTO dto = new ClientEntityDTO();
+        dto.setId(c.getId());
+        dto.setType(c.getType());
+        dto.setEmail(c.getEmail());
+        dto.setTelephone(c.getTelephone());
+        dto.setAdresse(c.getAdresse());
+        dto.setPays(c.getPays());
+        dto.setClientStatus(c.getClientStatus());
+        dto.setSecteurActivite(c.getSecteurActivite());
+        dto.setCreatedAt(c.getCreatedAt());
+        dto.setVersion(c.getVersion());
+        dto.setDeleted(c.isDeleted());
+        dto.setDeletedAt(c.getDeletedAt());
+        dto.setDeletedBy(c.getDeletedBy());
+
+        if (c instanceof com.avo.entities.ClientPersonnePhysique pp) {
+            dto.setNom(pp.getNom());
+            dto.setPrenom(pp.getPrenom());
+            dto.setNationalite(pp.getNationalite());
+            dto.setCin(pp.getCin());
+            dto.setDateNaissance(pp.getDateNaissance());
+        } else if (c instanceof com.avo.entities.ClientMoral cm) {
+            dto.setNomCommercial(cm.getNomCommercial());
+            dto.setFormeJuridique(cm.getFormeJuridique());
+            dto.setNumeroRegistreCommerce(cm.getNumeroRegistreCommerce());
+            dto.setNumeroIdFiscal(cm.getNumeroIdFiscal());
+        } else if (c instanceof com.avo.entities.Association a) {
+            dto.setNom(a.getNom());
+            dto.setNumeroRegistreNational(a.getNumeroRegistreNational());
+        } else if (c instanceof com.avo.entities.Institution i) {
+            dto.setNom(i.getNom());
+            dto.setNumeroRegistreNational(i.getNumeroRegistreNational());
+        }
+        return dto;
     }
 
     public long countActiveDossiers(Long clientId) {

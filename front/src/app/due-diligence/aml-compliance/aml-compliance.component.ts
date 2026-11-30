@@ -465,9 +465,18 @@ export class AmlComplianceComponent implements OnInit {
   }
 
   // ==========================================
-  // Filtering & Sorting of Screened Entities
+  // Filtering & Sorting of Screened Entities (memoized)
   // ==========================================
+  private _entitiesCacheKey = '';
+  private _entitiesCacheRef: ScreenedEntityRow[] | null = null;
+  private _filteredEntitiesCache: ScreenedEntityRow[] = [];
+
   get filteredEntities(): ScreenedEntityRow[] {
+    const key = `${this.activeCategoryFilter}|${this.searchTerm}|${this.selectedStatusFilter}|${this.selectedRiskFilter}|${this.sortBy}`;
+    if (this._entitiesCacheRef === this.allEntities && this._entitiesCacheKey === key) {
+      return this._filteredEntitiesCache;
+    }
+
     let list = this.allEntities;
 
     // 1. Filter by Category tab
@@ -541,6 +550,9 @@ export class AmlComplianceComponent implements OnInit {
       return 0;
     });
 
+    this._entitiesCacheRef = this.allEntities;
+    this._entitiesCacheKey = key;
+    this._filteredEntitiesCache = list;
     return list;
   }
 
@@ -733,7 +745,6 @@ export class AmlComplianceComponent implements OnInit {
   // Triage Modal Handlers
   // ==========================================
   openMatchAnalysis(match: ScreeningMatchDTO, client?: any): void {
-    this.selectedMatchForAnalysis = match;
     let targetClient: any = client;
     if (!targetClient && match.uboDTO) {
       const parentClient = match.uboDTO.clientMoralId ? this.clientMap.get(match.uboDTO.clientMoralId) : undefined;
@@ -752,7 +763,29 @@ export class AmlComplianceComponent implements OnInit {
     } else if (!targetClient && match.clientEntityDTO) {
       targetClient = match.clientEntityDTO;
     }
-    this.selectedClientForAnalysis = targetClient;
+
+    // La liste /api/screening/matches omet rawResponse pour la performance :
+    // on charge le détail complet à la demande lors de l'ouverture de la modale d'analyse.
+    if (!match.rawResponse && match.id) {
+      this.screeningMatchService.findById(match.id).subscribe({
+        next: (fullMatch) => {
+          if (fullMatch) {
+            match.rawResponse = fullMatch.rawResponse;
+            this.selectedMatchForAnalysis = fullMatch;
+          } else {
+            this.selectedMatchForAnalysis = match;
+          }
+          this.selectedClientForAnalysis = targetClient;
+        },
+        error: () => {
+          this.selectedMatchForAnalysis = match;
+          this.selectedClientForAnalysis = targetClient;
+        }
+      });
+    } else {
+      this.selectedMatchForAnalysis = match;
+      this.selectedClientForAnalysis = targetClient;
+    }
   }
 
   closeMatchAnalysis(): void {
@@ -825,21 +858,31 @@ export class AmlComplianceComponent implements OnInit {
   }
 
   // ==========================================
-  // Alerts & Executions Tab Lists
+  // Alerts & Executions Tab Lists (memoized)
   // ==========================================
+  private _matchesCacheKey = '';
+  private _matchesCacheRef: ScreeningMatchDTO[] | null = null;
+  private _filteredMatchesCache: ScreeningMatchDTO[] = [];
+
   get filteredMatches(): ScreeningMatchDTO[] {
-    return this.matches.filter(m => {
+    const key = `${this.alertSearchTerm}|${this.alertStatusFilter}`;
+    if (this._matchesCacheRef === this.matches && this._matchesCacheKey === key) {
+      return this._filteredMatchesCache;
+    }
+
+    const q = this.alertSearchTerm ? this.alertSearchTerm.toLowerCase() : '';
+    const result = this.matches.filter(m => {
       const targetName = m.targetName || '';
       const clientName = m.clientEntityDTO ? this.getDisplayName(m.clientEntityDTO) : '';
       const uboName = m.uboDTO?.fullName || '';
       const matchReason = m.matchReason || '';
 
-      const matchesSearch = !this.alertSearchTerm ||
-        targetName.toLowerCase().includes(this.alertSearchTerm.toLowerCase()) ||
-        clientName.toLowerCase().includes(this.alertSearchTerm.toLowerCase()) ||
-        uboName.toLowerCase().includes(this.alertSearchTerm.toLowerCase()) ||
-        matchReason.toLowerCase().includes(this.alertSearchTerm.toLowerCase()) ||
-        (m.yenteId && m.yenteId.toLowerCase().includes(this.alertSearchTerm.toLowerCase()));
+      const matchesSearch = !q ||
+        targetName.toLowerCase().includes(q) ||
+        clientName.toLowerCase().includes(q) ||
+        uboName.toLowerCase().includes(q) ||
+        matchReason.toLowerCase().includes(q) ||
+        (m.yenteId && m.yenteId.toLowerCase().includes(q));
 
       let matchesStatus = true;
       if (this.alertStatusFilter) {
@@ -854,6 +897,11 @@ export class AmlComplianceComponent implements OnInit {
 
       return matchesSearch && matchesStatus;
     });
+
+    this._matchesCacheRef = this.matches;
+    this._matchesCacheKey = key;
+    this._filteredMatchesCache = result;
+    return result;
   }
 
   get paginatedMatches(): ScreeningMatchDTO[] {
@@ -866,10 +914,24 @@ export class AmlComplianceComponent implements OnInit {
     return Math.ceil(this.filteredMatches.length / this.alertPageSize) || 1;
   }
 
+  private _executionsCacheKey = '';
+  private _executionsCacheRef: ScreeningExecutionDTO[] | null = null;
+  private _filteredExecutionsCache: ScreeningExecutionDTO[] = [];
+
   get filteredExecutions(): ScreeningExecutionDTO[] {
-    return this.executions.filter(e => {
+    const key = this.executionStatusFilter || '';
+    if (this._executionsCacheRef === this.executions && this._executionsCacheKey === key) {
+      return this._filteredExecutionsCache;
+    }
+
+    const result = this.executions.filter(e => {
       return !this.executionStatusFilter || e.status === this.executionStatusFilter;
     });
+
+    this._executionsCacheRef = this.executions;
+    this._executionsCacheKey = key;
+    this._filteredExecutionsCache = result;
+    return result;
   }
 
   get paginatedExecutions(): ScreeningExecutionDTO[] {

@@ -33,9 +33,10 @@ public class UBOService {
         this.screeningExecutionRepository = screeningExecutionRepository;
     }
 
+    @Transactional(readOnly = true)
     public Page<UBODTO> findAll(Pageable pageable) {
         log.info("[ENTER] Executing findAll");
-        return repository.findAll(pageable).map(mapper::toDto);
+        return repository.findActiveClientUboDtos(pageable);
     }
 
     public Page<UBODTO> findActiveClientUbos(Pageable pageable) {

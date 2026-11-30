@@ -46,4 +46,24 @@ public interface ScreeningMatchRepository extends JpaRepository<ScreeningMatch, 
     @org.springframework.transaction.annotation.Transactional
     @org.springframework.data.jpa.repository.Query("delete from ScreeningMatch m where m.client.id not in (select c.id from ClientEntity c)")
     void deleteOrphanedMatches();
+
+    @org.springframework.data.jpa.repository.Query(
+        value = "SELECT m.id, m.yenteId, m.score, m.targetName, m.createdAt, m.matchReason, m.status, " +
+                "m.reviewerComment, m.reviewedAt, m.reviewedBy, m.yenteLastUpdate, m.clientVersionAtReview, " +
+                "m.photoImageUrl, m.photoPageUrl, m.photoSelectedBy, m.photoSelectedAt, " +
+                "c, u.id, u.fullName, u.dateOfBirth, u.nationality, u.roleInCompany, u.percentageOfOwnership, " +
+                "u.amlAnalysisStatus, u.amlTargetEntityName, ucm.id, se.id, se.createdAt " +
+                "FROM ScreeningMatch m " +
+                "LEFT JOIN m.client c " +
+                "LEFT JOIN m.ubo u " +
+                "LEFT JOIN u.clientMoral ucm " +
+                "LEFT JOIN m.screeningExecution se " +
+                "WHERE (c IS NULL OR c.deleted = false) AND (ucm IS NULL OR ucm.deleted = false)",
+        countQuery = "SELECT COUNT(m) FROM ScreeningMatch m " +
+                     "LEFT JOIN m.client c " +
+                     "LEFT JOIN m.ubo u " +
+                     "LEFT JOIN u.clientMoral ucm " +
+                     "WHERE (c IS NULL OR c.deleted = false) AND (ucm IS NULL OR ucm.deleted = false)"
+    )
+    org.springframework.data.domain.Page<Object[]> findSummaryRows(org.springframework.data.domain.Pageable pageable);
 }

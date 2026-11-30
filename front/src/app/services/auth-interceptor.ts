@@ -6,6 +6,12 @@ import { throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  // Ne jamais envoyer de header Authorization sur les fichiers statiques (i18n, images, etc.)
+  const isStaticAsset = req.url.includes('/assets/') || req.url.startsWith('assets/') || req.url.startsWith('./assets/');
+  if (isStaticAsset) {
+    return next(req);
+  }
+
   const keycloakService = inject(KeycloakService);
   const token = keycloakService.getToken();
 

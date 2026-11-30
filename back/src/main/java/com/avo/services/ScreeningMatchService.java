@@ -165,9 +165,62 @@ public class ScreeningMatchService {
         clientRepository.save(client);
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Page<ScreeningMatchDTO> findAll(Pageable pageable) {
-        log.info("[ENTER] Executing findAll");
-        return repository.findAll(pageable).map(mapper::toDto);
+        log.info("[ENTER] Executing findAll (lightweight summary)");
+        return repository.findSummaryRows(pageable).map(this::toSummaryDto);
+    }
+
+    /**
+     * Projection légère pour la liste (/home/aml-compliance) :
+     * exclut rawResponse (match & execution) et les collections lazy du client.
+     * Le détail complet avec rawResponse reste chargé à la demande via findById(id).
+     */
+    private ScreeningMatchDTO toSummaryDto(Object[] row) {
+        ScreeningMatchDTO dto = new ScreeningMatchDTO();
+        dto.setId((Long) row[0]);
+        dto.setYenteId((String) row[1]);
+        dto.setScore((Double) row[2]);
+        dto.setTargetName((String) row[3]);
+        dto.setCreatedAt((java.time.LocalDateTime) row[4]);
+        dto.setMatchReason((String) row[5]);
+        dto.setStatus(row[6] != null ? row[6].toString() : null);
+        dto.setReviewerComment((String) row[7]);
+        dto.setReviewedAt((java.time.LocalDateTime) row[8]);
+        dto.setReviewedBy((String) row[9]);
+        dto.setYenteLastUpdate((String) row[10]);
+        dto.setClientVersionAtReview((Long) row[11]);
+        dto.setPhotoImageUrl((String) row[12]);
+        dto.setPhotoPageUrl((String) row[13]);
+        dto.setPhotoSelectedBy((String) row[14]);
+        dto.setPhotoSelectedAt((java.time.LocalDateTime) row[15]);
+
+        if (row[16] instanceof com.avo.entities.ClientEntity clientEntity) {
+            dto.setClientEntityDTO(ClientService.toListDto(clientEntity));
+        }
+
+        if (row[17] != null) {
+            dto.setUboDTO(new com.avo.dtos.UBODTO(
+                (Long) row[17],
+                (String) row[18],
+                (java.util.Date) row[19],
+                (String) row[20],
+                (String) row[21],
+                (Double) row[22],
+                (String) row[23],
+                (String) row[24],
+                (Long) row[25]
+            ));
+        }
+
+        if (row[26] != null) {
+            com.avo.dtos.ScreeningExecutionDTO execDto = new com.avo.dtos.ScreeningExecutionDTO();
+            execDto.setId((Long) row[26]);
+            execDto.setCreatedAt((java.time.LocalDateTime) row[27]);
+            dto.setScreeningExecutionDTO(execDto);
+        }
+
+        return dto;
     }
 
     public Page<ScreeningMatchDTO> search(Predicate predicate, Pageable pageable) {

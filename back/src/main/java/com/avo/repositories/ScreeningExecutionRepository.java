@@ -44,4 +44,20 @@ public interface ScreeningExecutionRepository extends JpaRepository<ScreeningExe
     @org.springframework.transaction.annotation.Transactional
     @org.springframework.data.jpa.repository.Query("delete from ScreeningExecution e where e.client.id = :clientId")
     void deleteByClientId(@org.springframework.data.repository.query.Param("clientId") Long clientId);
+
+    @org.springframework.data.jpa.repository.Query(
+        value = "SELECT e.id, e.createdAt, e.executionMessage, e.status, " +
+                "c, u.id, u.fullName, ucm.id " +
+                "FROM ScreeningExecution e " +
+                "LEFT JOIN e.client c " +
+                "LEFT JOIN e.ubo u " +
+                "LEFT JOIN u.clientMoral ucm " +
+                "WHERE (c IS NULL OR c.deleted = false) AND (ucm IS NULL OR ucm.deleted = false)",
+        countQuery = "SELECT COUNT(e) FROM ScreeningExecution e " +
+                     "LEFT JOIN e.client c " +
+                     "LEFT JOIN e.ubo u " +
+                     "LEFT JOIN u.clientMoral ucm " +
+                     "WHERE (c IS NULL OR c.deleted = false) AND (ucm IS NULL OR ucm.deleted = false)"
+    )
+    org.springframework.data.domain.Page<Object[]> findSummaryRows(org.springframework.data.domain.Pageable pageable);
 }

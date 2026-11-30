@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { NavigationService } from './../../services/navigation-service';
 import { Client, ClientStatus } from '../../appTypes';
@@ -38,7 +38,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   templateUrl: './crm.html',
   styleUrl: './crm.css'
 })
-export class Crm implements OnInit {
+export class Crm implements OnInit, OnDestroy {
   
   activeTab: 'ALL' | 'PERSONNE' | 'SOCIETE' | 'ASSOCIATION' | 'INSTITUTION' = 'ALL';
   loading = true;
@@ -50,10 +50,8 @@ export class Crm implements OnInit {
   private readonly clientMoralService = inject(ClientMoralService);
   private readonly associationService = inject(AssociationService);
   private readonly institutionService = inject(InstitutionService);
-  private readonly screeningMatchService = inject(ScreeningMatchService);
   private readonly keycloakService = inject(KeycloakService);
-
-  private clientMatchesMap = new Map<number, any[]>();
+  private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Liste de contacts récupérée depuis le service
   clients: Client[] = [];
@@ -209,25 +207,10 @@ export class Crm implements OnInit {
       deletedFilter: this.deletedFilter
     };
 
-    forkJoin({
-      clientsRes: this.clientService.findAll(this.currentPage - 1, this.pageSize, 'createdAt,desc', tableFilters),
-      matchesRes: this.screeningMatchService.findAll(0, 1000)
-    }).subscribe({
-      next: ({ clientsRes, matchesRes }) => {
+    this.clientService.findAll(this.currentPage - 1, this.pageSize, 'createdAt,desc', tableFilters).subscribe({
+      next: (clientsRes) => {
         this.clients = clientsRes.content || [];
         this.totalElements = clientsRes.totalElements;
-        
-        this.clientMatchesMap.clear();
-        const matches = matchesRes.content || [];
-        matches.forEach(match => {
-          const clientId = match.clientEntityDTO?.id;
-          if (clientId) {
-            const list = this.clientMatchesMap.get(clientId) || [];
-            list.push(match);
-            this.clientMatchesMap.set(clientId, list);
-          }
-        });
-
         this.loading = false;
       },
       error: (err) => {
@@ -237,16 +220,21 @@ export class Crm implements OnInit {
     });
   }
 
-  getHighestScore(client: Client): number {
-    if (!client.id) return 0;
-    const clientMatches = this.clientMatchesMap.get(client.id) || [];
-    if (clientMatches.length === 0) return 0;
-    return Math.max(...clientMatches.map(m => m.score || 0));
-  }
-
   filterClients() {
     this.currentPage = 1;
-    this.loadClients();
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+    }
+    this.searchDebounceTimer = setTimeout(() => {
+      this.loadClients();
+    }, 250);
+  }
+
+  ngOnDestroy(): void {
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
   }
 
 
