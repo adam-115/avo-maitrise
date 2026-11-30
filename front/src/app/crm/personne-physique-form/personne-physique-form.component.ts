@@ -1,11 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ClientStatus, ClientTypeEnum, ContactPoint, Document, SecteurActivite } from '../../appTypes';
 import { DocumentDialog } from '../../document/document-dialog/document-dialog';
 import { AlertService } from '../../services/alert-service';
-import { PersonnePhysiqueService } from '../../services/personne-physique.service';
+import { IdentityCardExtractResponse, PersonnePhysiqueService } from '../../services/personne-physique.service';
 import { NavigationService } from '../../services/navigation-service';
 import { SecteurActiviteService } from '../../services/secteur-activite-service';
 import { PaginatedResponse } from '../../services/genericService/abstract-crud.service';
@@ -14,7 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 @Component({
     selector: 'app-personne-physique-form',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule, RouterLink, DocumentDialog, TranslatePipe],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, DocumentDialog, TranslatePipe],
     templateUrl: './personne-physique-form.component.html',
     styleUrls: ['./personne-physique-form.component.css']
 })
@@ -34,6 +34,16 @@ export class PersonnePhysiqueFormComponent implements OnInit {
     secteurs: SecteurActivite[] = [];
     documents: Document[] = [];
     showAddDocumentDialog = false;
+
+    // Upload & Extraction automatique CIN / Passeport (OCR-MRZ)
+    isExtractingCin = false;
+    isDraggingCin = false;
+    attachCinToKycDocs = true;
+    cinFileName: string | null = null;
+    pendingCinFile: File | null = null;
+    cinExtractResult: IdentityCardExtractResponse | null = null;
+    cinExtractError: string | null = null;
+    autoFilledFields = new Set<string>();
 
     get contacts(): FormArray {
         return this.clientForm.get('contacts') as FormArray;
@@ -117,6 +127,154 @@ export class PersonnePhysiqueFormComponent implements OnInit {
         this.documents.splice(index, 1);
     }
 
+    onCinDragOver(event: DragEvent): void {
+        event.preventDefault();
+        event.stopPropagation();
+        this.isDraggingCin = true;
+    }
+
+    onCinDragLeave(event: DragEvent): void {
+        event.preventDefault();
+        event.stopPropagation();
+        this.isDraggingCin = false;
+    }
+
+    onCinDrop(event: DragEvent): void {
+        event.preventDefault();
+        event.stopPropagation();
+        this.isDraggingCin = false;
+        const file = event.dataTransfer?.files?.[0];
+        if (file) {
+            this.processCinFile(file);
+        }
+    }
+
+    onCinFileSelected(event: Event): void {
+        const input = event.target as HTMLInputElement;
+        const file = input.files?.[0];
+        if (file) {
+            this.processCinFile(file);
+        }
+        input.value = '';
+    }
+
+    async processCinFile(originalFile: File): Promise<void> {
+        const isImage = originalFile.type.startsWith('image/');
+        const isPdf = originalFile.type === 'application/pdf' || originalFile.name.toLowerCase().endsWith('.pdf');
+        if (!isImage && !isPdf) {
+            this.cinExtractError = 'Format non supporté. Veuillez sélectionner une image (JPG, PNG, WebP) ou un PDF.';
+            this.cinExtractResult = null;
+            return;
+        }
+
+        this.isExtractingCin = true;
+        this.cinFileName = originalFile.name;
+        this.pendingCinFile = null;
+        this.cinExtractError = null;
+        this.cinExtractResult = null;
+        this.autoFilledFields.clear();
+
+        try {
+            const fileToSend = isImage ? await this.resizeImageForOcr(originalFile, 1600) : originalFile;
+            this.service.extractCin(fileToSend).subscribe({
+                next: (res) => {
+                    this.isExtractingCin = false;
+                    this.cinExtractResult = res;
+                    if (res.success) {
+                        this.applyExtractedCin(res);
+                        this.pendingCinFile = originalFile;
+                        this.alertService.success('Données CIN extraites automatiquement');
+                    } else {
+                        this.cinExtractError = res.message || 'Impossible de lire cette pièce d\'identité.';
+                    }
+                },
+                error: () => {
+                    this.isExtractingCin = false;
+                    this.cinExtractError = 'Erreur lors de la communication avec le service d\'extraction CIN.';
+                }
+            });
+        } catch {
+            this.isExtractingCin = false;
+            this.cinExtractError = 'Impossible de préparer le fichier pour l\'extraction.';
+        }
+    }
+
+    private applyExtractedCin(res: IdentityCardExtractResponse): void {
+        const patch: Record<string, string> = {};
+        if (res.nom) {
+            patch['nom'] = res.nom;
+            this.autoFilledFields.add('nom');
+        }
+        if (res.prenom) {
+            patch['prenom'] = res.prenom;
+            this.autoFilledFields.add('prenom');
+        }
+        if (res.nationalite) {
+            patch['nationalite'] = res.nationalite;
+            this.autoFilledFields.add('nationalite');
+        }
+        if (res.numeroDocument) {
+            patch['cin'] = res.numeroDocument;
+            this.autoFilledFields.add('cin');
+        }
+        if (res.dateNaissance) {
+            patch['dateNaissance'] = res.dateNaissance;
+            this.autoFilledFields.add('dateNaissance');
+        }
+        if (res.pays) {
+            patch['pays'] = res.pays;
+            this.autoFilledFields.add('pays');
+        }
+
+        this.clientForm.patchValue(patch);
+        Object.keys(patch).forEach(key => this.clientForm.get(key)?.markAsDirty());
+    }
+
+    private resizeImageForOcr(file: File, maxWidth: number): Promise<File> {
+        return new Promise((resolve) => {
+            const img = new Image();
+            const objectUrl = URL.createObjectURL(file);
+            img.onload = () => {
+                URL.revokeObjectURL(objectUrl);
+                if (img.width <= maxWidth) {
+                    resolve(file);
+                    return;
+                }
+                const ratio = maxWidth / img.width;
+                const canvas = document.createElement('canvas');
+                canvas.width = maxWidth;
+                canvas.height = Math.round(img.height * ratio);
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    resolve(file);
+                    return;
+                }
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                canvas.toBlob(
+                    (blob) => {
+                        if (!blob) {
+                            resolve(file);
+                            return;
+                        }
+                        const resizedName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+                        resolve(new File([blob], resizedName, { type: 'image/jpeg' }));
+                    },
+                    'image/jpeg',
+                    0.88
+                );
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+                resolve(file);
+            };
+            img.src = objectUrl;
+        });
+    }
+
+    isAutoFilled(fieldName: string): boolean {
+        return this.autoFilledFields.has(fieldName);
+    }
+
     private getInvalidFieldLabels(): string[] {
         const labels: Record<string, string> = {
             nom: 'Nom',
@@ -163,16 +321,37 @@ export class PersonnePhysiqueFormComponent implements OnInit {
         const formValue = this.clientForm.getRawValue();
         formValue.clientStatus = ClientStatus.AML_REQUIRED;
 
-        const uploadPromises = this.documents.map(async (doc) => {
-            if (doc.file && !doc.fileData) {
-                doc.fileData = await this.fileToBase64(doc.file);
+        const docsToSave: Document[] = [...this.documents];
+        if (this.attachCinToKycDocs && this.pendingCinFile) {
+            const cinFile = this.pendingCinFile;
+            const alreadyInList = docsToSave.some(
+                d => (d.nomFichier === cinFile.name || d.name === cinFile.name) && d.tags?.includes('CIN')
+            );
+            if (!alreadyInList) {
+                docsToSave.push({
+                    title: 'Pièce d\'identité (CIN)',
+                    name: cinFile.name,
+                    nomFichier: cinFile.name,
+                    typeDocument: 'CLIENT',
+                    tags: 'CIN, KYC',
+                    file: cinFile
+                });
             }
-            if (!doc.nomFichier) doc.nomFichier = doc.name;
-            return doc;
+        }
+
+        const uploadPromises = docsToSave.map(async (doc) => {
+            const payload: Document = { ...doc };
+            if (doc.file && !payload.fileData) {
+                payload.fileData = await this.fileToBase64(doc.file);
+            }
+            if (!payload.nomFichier) payload.nomFichier = payload.name || doc.file?.name;
+            if (!payload.typeDocument) payload.typeDocument = 'CLIENT';
+            delete payload.file;
+            return payload;
         });
 
-        Promise.all(uploadPromises).then(() => {
-            formValue.documents = this.documents;
+        Promise.all(uploadPromises).then((preparedDocs) => {
+            formValue.documents = preparedDocs;
             const request$ = this.isEditMode ? this.service.update(formValue) : this.service.create(formValue);
 
             request$.subscribe({

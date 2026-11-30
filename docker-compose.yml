@@ -17,6 +17,7 @@ services:
       - MINIO_URL=http://host.docker.internal:9000
       - QDRANT_HOST=host.docker.internal
       - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - OCR_MRZ_URL=http://avo-ocr-mrz:8091
       - SPRING_PROFILES_ACTIVE=prod
       - SPRING_LIQUIBASE_ENABLED=true
       - KEYCLOAK_ISSUER_URI=https://keycloak-si-legal.duckdns.org/auth/realms/avo-app-test

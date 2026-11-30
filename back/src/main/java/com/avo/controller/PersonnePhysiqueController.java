@@ -8,11 +8,15 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.querydsl.binding.QuerydslPredicate;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.avo.dtos.ClientPersonnePhysiqueDTO;
+import com.avo.dtos.IdentityCardExtractDTO;
 import com.avo.entities.ClientPersonnePhysique;
+import com.avo.services.IdentityCardOcrService;
 import com.avo.services.PersonnePhysiqueService;
 import com.querydsl.core.types.Predicate;
 
@@ -21,9 +25,16 @@ import com.querydsl.core.types.Predicate;
 public class PersonnePhysiqueController {
 
     private final PersonnePhysiqueService service;
+    private final IdentityCardOcrService identityCardOcrService;
 
-    public PersonnePhysiqueController(PersonnePhysiqueService service) {
+    public PersonnePhysiqueController(PersonnePhysiqueService service, IdentityCardOcrService identityCardOcrService) {
         this.service = service;
+        this.identityCardOcrService = identityCardOcrService;
+    }
+
+    @PostMapping(value = "/extract-cin", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<IdentityCardExtractDTO> extractCin(@RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(identityCardOcrService.extractFromFile(file));
     }
 
     @GetMapping

@@ -1,0 +1,28 @@
+# OCR-MRZ d'avo-maitrise : extraction rapide (CPU / ONNX) des pièces d'identité européennes (CIN, CNIe, Passeport).
+# Indépendant des autres services : conteneur « avo-ocr-mrz ».
+# Seul le back d'avo-maitrise l'appelle :
+#   - en Docker, par le réseau partagé : http://avo-ocr-mrz:8091 (OCR_MRZ_URL du .env d'avo-app) ;
+#   - en local (back lancé depuis l'IDE) : http://localhost:8091.
+# Le port n'est publié que sur 127.0.0.1, jamais sur internet.
+services:
+  avo-ocr-mrz:
+    container_name: avo-ocr-mrz
+    image: avo-ocr-mrz:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    networks:
+      - shared-network
+    ports:
+      - "127.0.0.1:${AVO_OCR_MRZ_PORT:-8091}:8091"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+networks:
+  shared-network:
+    external: true
+    name: ${NETWORK_NAME:-shared-network}

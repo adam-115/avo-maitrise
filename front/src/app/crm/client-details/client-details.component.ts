@@ -6,10 +6,12 @@ import { catchError } from 'rxjs/operators';
 
 import { ClientService } from '../../services/client-service';
 import { DossierService } from '../../services/dossier.service';
+import { DocumentService } from '../../services/document.service';
+import { NavigationService } from '../../services/navigation-service';
 import { InvoiceService } from '../../features/billing/services/invoice.service';
 import { ClientDiligenceStatusService } from '../../services/client-diligence-status-service';
 
-import { Client, Dossier, InvoiceEntity, ClientDiligenceStatus, ClientMoral, ClientPersonnePhysique, ClientTypeEnum } from '../../appTypes';
+import { Client, Document as ClientDocument, Dossier, InvoiceEntity, ClientDiligenceStatus, ClientMoral, ClientPersonnePhysique, ClientTypeEnum } from '../../appTypes';
 
 import { TranslatePipe } from '@ngx-translate/core';
 import { KeycloakService } from '../../services/keycloak.service';
@@ -29,6 +31,8 @@ export class ClientDetailsComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private clientService = inject(ClientService);
   private dossierService = inject(DossierService);
+  private documentService = inject(DocumentService);
+  private navigationService = inject(NavigationService);
   private invoiceService = inject(InvoiceService);
   private amlStatusService = inject(ClientDiligenceStatusService);
   private keycloakService = inject(KeycloakService);
@@ -40,11 +44,13 @@ export class ClientDetailsComponent implements OnInit {
   clientId: string | null = null;
   client: Client | null = null;
   dossiers: Dossier[] = [];
+  clientDocuments: ClientDocument[] = [];
   invoices: InvoiceEntity[] = [];
   amlStatusList: ClientDiligenceStatus[] = [];
   latestAmlStatus: ClientDiligenceStatus | null = null;
 
   isLoading = true;
+  downloadingDocId: number | null = null;
   error: string | null = null;
   showDocGeneratorDialog = false;
 
@@ -67,6 +73,7 @@ export class ClientDetailsComponent implements OnInit {
     forkJoin({
       client: this.clientService.findById(id).pipe(catchError(e => of(null))),
       dossiers: this.dossierService.search({ 'client.id': id }, 0, 100).pipe(catchError(e => of({ content: [] }))),
+      documents: this.documentService.getByClientId(id, 0, 100).pipe(catchError(e => of({ content: [] }))),
       invoices: this.invoiceService.search({ 'dossier.client.id': id }, 0, 100).pipe(catchError(e => of({ content: [] }))),
       amlStatus: this.amlStatusService.findByClientId(id).pipe(catchError(e => of([])))
     }).subscribe({
@@ -75,6 +82,8 @@ export class ClientDetailsComponent implements OnInit {
         
         // Handle paginated responses
         this.dossiers = (result.dossiers as any)?.content || [];
+        const fetchedDocs: ClientDocument[] = (result.documents as any)?.content || [];
+        this.clientDocuments = fetchedDocs.length > 0 ? fetchedDocs : (this.client?.documents || []);
         this.invoices = (result.invoices as any)?.content || [];
         
         this.amlStatusList = result.amlStatus || [];
@@ -198,6 +207,48 @@ export class ClientDetailsComponent implements OnInit {
 
   getDossierStatusBadge(status: any): string {
     return 'bg-indigo-100 text-indigo-800 border border-indigo-200';
+  }
+
+  editClient(): void {
+    if (this.client?.id) {
+      this.navigationService.navigateToClientEdit(String(this.client.id));
+    }
+  }
+
+  downloadDocument(doc: ClientDocument): void {
+    if (!doc.id) return;
+    this.downloadingDocId = doc.id;
+    this.documentService.downloadDocumentFile(doc.id).subscribe({
+      next: (blob) => {
+        this.downloadingDocId = null;
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = doc.nomFichier || doc.name || doc.title || `document-${doc.id}`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        console.error('Erreur téléchargement document', err);
+        this.downloadingDocId = null;
+      }
+    });
+  }
+
+  previewDocument(doc: ClientDocument): void {
+    if (!doc.id) return;
+    this.downloadingDocId = doc.id;
+    this.documentService.downloadDocumentFile(doc.id).subscribe({
+      next: (blob) => {
+        this.downloadingDocId = null;
+        const url = window.URL.createObjectURL(blob);
+        window.open(url, '_blank');
+      },
+      error: (err) => {
+        console.error('Erreur aperçu document', err);
+        this.downloadingDocId = null;
+      }
+    });
   }
 }
 
