@@ -21,7 +21,8 @@ import lombok.Data;
 @Data
 public class CabinetProfile {
 
-    public CabinetProfile() {}
+    public CabinetProfile() {
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -79,7 +80,8 @@ public class CabinetProfile {
     @Column(name = "tva_rate")
     private Double tvaRate = 20.0;
 
-    // Assistance Judiciaire : coordonnées par défaut du Bâtonnier / Ordre des Avocats
+    // Assistance Judiciaire : coordonnées par défaut du Bâtonnier / Ordre des
+    // Avocats
     @Column(name = "batonnier_name", length = 255)
     private String batonnierName;
 

@@ -114,6 +114,10 @@ export class Home implements OnInit, OnDestroy {
       this.activeRoute = NavigationService.CRM;
     } else if (url.includes('/home/' + NavigationService.MODEL)) {
       this.activeRoute = NavigationService.MODEL;
+    } else if (url.includes('/home/billing/vat-summary')) {
+      this.activeRoute = 'billing/vat-summary';
+    } else if (url.includes('/home/billing/reimbursements')) {
+      this.activeRoute = 'billing/reimbursements';
     } else if (url.includes('/home/' + NavigationService.BILLING_DASHBOARD)) {
       this.activeRoute = NavigationService.BILLING_DASHBOARD;
     } else if (url.includes('/home/' + NavigationService.BILLING)) {
@@ -135,6 +139,8 @@ export class Home implements OnInit, OnDestroy {
       case NavigationService.MESSAGERIE: return 'Messagerie';
       case NavigationService.BILLING: return 'Facturation';
       case NavigationService.BILLING_DASHBOARD: return 'Tableau de Bord Financier';
+      case 'billing/vat-summary': return 'Récapitulatif TVA collectée';
+      case 'billing/reimbursements': return 'Notes de frais avocats';
       case NavigationService.MODEL: return 'Bibliothèque de Modèles & GED';
       case NavigationService.AML_COMPLIANCE: return 'Conformité AML / KYC';
       case NavigationService.CLIENT_DILIGENCE_STATUS_LIST: return 'Suivi des Diligences';
@@ -226,6 +232,18 @@ export class Home implements OnInit, OnDestroy {
   navigateToBillingDashboard() {
     this.router.navigateByUrl(NavigationService.HOME + '/' + NavigationService.BILLING_DASHBOARD);
     this.activeRoute = NavigationService.BILLING_DASHBOARD;
+    this.isSidebarOpen = false;
+  }
+
+  navigateToVatSummary() {
+    this.router.navigateByUrl(NavigationService.HOME + '/billing/vat-summary');
+    this.activeRoute = 'billing/vat-summary';
+    this.isSidebarOpen = false;
+  }
+
+  navigateToExpenseReimbursements() {
+    this.router.navigateByUrl(NavigationService.HOME + '/billing/reimbursements');
+    this.activeRoute = 'billing/reimbursements';
     this.isSidebarOpen = false;
   }
 

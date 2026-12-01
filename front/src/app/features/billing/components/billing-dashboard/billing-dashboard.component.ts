@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { BillingDashboardService, UnbilledDossierSummary, VatSummary } from '../../services/billing-dashboard.service';
+import { BillingDashboardService, UnbilledDossierSummary } from '../../services/billing-dashboard.service';
 import { CabinetProfileService } from '../../../../services/cabinet-profile.service';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -20,6 +20,9 @@ export class BillingDashboardComponent implements OnInit {
 
     unbilledDossiers = signal<UnbilledDossierSummary[]>([]);
     searchTerm = signal<string>('');
+    currentPage = signal<number>(1);
+    pageSize = signal<number>(10);
+    pageSizeOptions = [5, 10, 25, 50];
 
     filteredUnbilledDossiers = computed(() => {
         const query = this.searchTerm().toLowerCase().trim();
@@ -31,6 +34,56 @@ export class BillingDashboardComponent implements OnInit {
             (d.clientName && d.clientName.toLowerCase().includes(query))
         );
     });
+
+    totalPages = computed(() => Math.max(1, Math.ceil(this.filteredUnbilledDossiers().length / this.pageSize())));
+
+    paginatedUnbilledDossiers = computed(() => {
+        const list = this.filteredUnbilledDossiers();
+        const safePage = Math.min(Math.max(1, this.currentPage()), this.totalPages());
+        const start = (safePage - 1) * this.pageSize();
+        return list.slice(start, start + this.pageSize());
+    });
+
+    pageStartIndex = computed(() => {
+        const total = this.filteredUnbilledDossiers().length;
+        if (total === 0) return 0;
+        const safePage = Math.min(Math.max(1, this.currentPage()), this.totalPages());
+        return (safePage - 1) * this.pageSize() + 1;
+    });
+
+    pageEndIndex = computed(() => {
+        const total = this.filteredUnbilledDossiers().length;
+        if (total === 0) return 0;
+        const safePage = Math.min(Math.max(1, this.currentPage()), this.totalPages());
+        return Math.min(safePage * this.pageSize(), total);
+    });
+
+    visiblePages = computed(() => {
+        const total = this.totalPages();
+        const current = Math.min(Math.max(1, this.currentPage()), total);
+        const pages: number[] = [];
+        const start = Math.max(1, current - 2);
+        const end = Math.min(total, current + 2);
+        for (let p = start; p <= end; p++) {
+            pages.push(p);
+        }
+        return pages;
+    });
+
+    onSearchChange(value: string): void {
+        this.searchTerm.set(value);
+        this.currentPage.set(1);
+    }
+
+    onPageSizeChange(size: number): void {
+        this.pageSize.set(Number(size) || 10);
+        this.currentPage.set(1);
+    }
+
+    goToPage(page: number): void {
+        const clamped = Math.min(Math.max(1, page), this.totalPages());
+        this.currentPage.set(clamped);
+    }
 
     activeClientsCount = signal<number>(0);
     activeDossiersCount = signal<number>(0);
@@ -77,13 +130,6 @@ export class BillingDashboardComponent implements OnInit {
     startDate = signal<string>('');
     endDate = signal<string>('');
     activePreset = signal<string>('ALL');
-
-    // Récapitulatif TVA collectée
-    vatSummary = signal<VatSummary | null>(null);
-    vatRegime = signal<'ISSUED' | 'PAID'>('ISSUED');
-    isVatLoading = signal<boolean>(false);
-    isExportingCsv = signal<boolean>(false);
-    showVatJournal = signal<boolean>(true);
 
     get isFiltered(): boolean {
         return !!(this.startDate() || this.endDate());
@@ -209,6 +255,7 @@ export class BillingDashboardComponent implements OnInit {
                 this.cancelledMinutes.set(res.cancelledMin.count);
                 this.cancelledAmountHT.set(res.cancelledAmt.ht);
                 this.unbilledDossiers.set(res.unbilledByDossier);
+                this.currentPage.set(1);
                 this.isLoading.set(false);
             },
             error: (err) => {
@@ -216,62 +263,5 @@ export class BillingDashboardComponent implements OnInit {
                 this.isLoading.set(false);
             }
         });
-
-        this.loadVatSummary();
-    }
-
-    setVatRegime(regime: 'ISSUED' | 'PAID'): void {
-        if (this.vatRegime() === regime) return;
-        this.vatRegime.set(regime);
-        this.loadVatSummary();
-    }
-
-    loadVatSummary(): void {
-        this.isVatLoading.set(true);
-        const sDate = this.startDate() || undefined;
-        const eDate = this.endDate() || undefined;
-        this.dashboardService.getVatSummary(sDate, eDate, this.vatRegime()).pipe(
-            catchError((err) => {
-                console.error('Error loading VAT summary', err);
-                return of(null);
-            })
-        ).subscribe((summary) => {
-            this.vatSummary.set(summary);
-            this.isVatLoading.set(false);
-        });
-    }
-
-    exportVatCsv(): void {
-        if (this.isExportingCsv()) return;
-        this.isExportingCsv.set(true);
-        const sDate = this.startDate() || undefined;
-        const eDate = this.endDate() || undefined;
-        this.dashboardService.downloadVatSummaryCsv(sDate, eDate, this.vatRegime()).subscribe({
-            next: (blob) => {
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `recap-tva-${sDate || 'all'}_${eDate || 'now'}.csv`;
-                a.click();
-                window.URL.revokeObjectURL(url);
-                this.isExportingCsv.set(false);
-            },
-            error: (err) => {
-                console.error('Error exporting VAT CSV', err);
-                this.isExportingCsv.set(false);
-            }
-        });
-    }
-
-    getStatusLabel(status: string): string {
-        switch (status) {
-            case 'PAID': return 'Payée';
-            case 'ISSUED': return 'Émise';
-            case 'PARTIALLY_PAID': return 'Partielle';
-            case 'OVERDUE': return 'En retard';
-            case 'DRAFT': return 'Brouillon';
-            case 'CANCELLED': return 'Annulée';
-            default: return status;
-        }
     }
 }

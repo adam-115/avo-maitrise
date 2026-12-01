@@ -192,6 +192,28 @@
                     <span>{{ 'MENU.BILLING_DASHBOARD' | translate }}</span>
                 </a>
 
+                <!-- Récapitulatif TVA collectée -->
+                <a (click)="navigateToVatSummary()"
+                    [ngClass]="activeRoute === 'billing/vat-summary' ? 'nav-item-active' : 'nav-item-idle'"
+                    class="nav-item group">
+                    <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"
+                            d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+                    </svg>
+                    <span>Récapitulatif TVA</span>
+                </a>
+
+                <!-- Notes de frais avocats -->
+                <a (click)="navigateToExpenseReimbursements()"
+                    [ngClass]="activeRoute === 'billing/reimbursements' ? 'nav-item-active' : 'nav-item-idle'"
+                    class="nav-item group">
+                    <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"
+                            d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    <span>Notes de frais avocats</span>
+                </a>
+
                 <!-- Conformité AML -->
                 <a (click)="navigateToAmlCompliance()"
                     [ngClass]="activeRoute === paths.AML_COMPLIANCE ? 'nav-item-active' : 'nav-item-idle'"

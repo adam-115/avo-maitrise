@@ -34,6 +34,15 @@
 
       <!-- Header Actions -->
       <div class="flex flex-wrap items-center gap-3 self-start lg:self-center">
+        <!-- VAT Summary Button -->
+        <a [routerLink]="['/home/billing/vat-summary']"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-indigo-300 rounded-xl text-sm font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 hover:border-indigo-400 transition-all shadow-xs active:scale-95">
+          <svg class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+          </svg>
+          <span>Récapitulatif TVA</span>
+        </a>
+
         <!-- Reimbursements Button -->
         <a [routerLink]="['/home/billing/reimbursements']"
           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-amber-300 rounded-xl text-sm font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 hover:border-amber-400 transition-all shadow-xs active:scale-95">
@@ -536,7 +545,7 @@
           <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <input type="text" [(ngModel)]="searchTerm" [placeholder]="'BILLING_DASHBOARD.SEARCH_PLACEHOLDER' | translate"
+          <input type="text" [ngModel]="searchTerm()" (ngModelChange)="onSearchChange($event)" [placeholder]="'BILLING_DASHBOARD.SEARCH_PLACEHOLDER' | translate"
             class="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 rounded-xl text-xs font-semibold text-slate-800 transition-all outline-none">
         </div>
 
@@ -583,7 +592,7 @@
               </td>
             </tr>
           } @else {
-            @for (dossier of filteredUnbilledDossiers(); track dossier.dossierId) {
+            @for (dossier of paginatedUnbilledDossiers(); track dossier.dossierId) {
               <tr class="hover:bg-slate-50/80 transition-colors group">
                 <td class="px-6 py-4">
                   <div class="flex items-center gap-3">
@@ -651,237 +660,66 @@
         </tbody>
       </table>
     </div>
-  </div>
 
-  <!-- Récapitulatif de la TVA collectée -->
-  <div class="overflow-hidden rounded-2xl bg-white border-2 border-slate-300 shadow-xs">
-    <!-- Header -->
-    <div class="px-6 py-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-r from-indigo-50/70 via-white to-emerald-50/50">
-      <div>
-        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-          <span class="w-8 h-8 rounded-lg bg-indigo-100 border border-indigo-200 text-indigo-700 flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
-            </svg>
+    <!-- Pagination -->
+    @if (!isLoading() && filteredUnbilledDossiers().length > 0) {
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 text-xs text-slate-600">
+          <span>
+            Affichage <strong class="text-slate-900">{{ pageStartIndex() }}–{{ pageEndIndex() }}</strong> sur <strong class="text-slate-900">{{ filteredUnbilledDossiers().length }}</strong> dossiers
           </span>
-          <span>Récapitulatif de la TVA collectée</span>
-        </h3>
-        <p class="text-xs text-slate-500 mt-1">
-          Synthèse comptable par taux de TVA sur la période sélectionnée — les notes de crédit (avoirs) sont automatiquement déduites.
-        </p>
-      </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">·</span>
+            <select [ngModel]="pageSize()" (ngModelChange)="onPageSizeChange($event)"
+              class="px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 cursor-pointer">
+              @for (size of pageSizeOptions; track size) {
+                <option [ngValue]="size">{{ size }} / page</option>
+              }
+            </select>
+          </div>
+        </div>
 
-      <div class="flex flex-wrap items-center gap-3">
-        <!-- Regime Toggle -->
-        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
-          <button type="button" (click)="setVatRegime('ISSUED')"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
-            [ngClass]="vatRegime() === 'ISSUED' ? 'bg-white text-indigo-700 shadow-xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'">
-            Factures émises (Débits)
+        <div class="flex items-center gap-1.5">
+          <button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() <= 1"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+            Précédent
           </button>
-          <button type="button" (click)="setVatRegime('PAID')"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
-            [ngClass]="vatRegime() === 'PAID' ? 'bg-white text-emerald-700 shadow-xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'">
-            Factures encaissées
-          </button>
-        </div>
 
-        <!-- Export CSV Button -->
-        <button type="button" (click)="exportVatCsv()" [disabled]="isExportingCsv() || isVatLoading()"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-all shadow-xs active:scale-95 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          <span>{{ isExportingCsv() ? 'Export...' : 'Exporter CSV (Excel)' }}</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="p-6 space-y-6">
-      @if (isVatLoading()) {
-        <div class="py-10 flex justify-center items-center gap-2 text-slate-500 text-xs font-semibold">
-          <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-          <span>Calcul du récapitulatif TVA en cours...</span>
-        </div>
-      } @else if (vatSummary(); as vat) {
-        <!-- 4 Summary KPIs -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Base HT nette</p>
-            <p class="text-2xl font-black text-slate-900 mt-1">
-              {{ vat.totalBaseHT | number:'1.2-2' }} <span class="text-sm font-bold text-slate-500">{{ cabinetCurrency() }}</span>
-            </p>
-          </div>
-
-          <div class="rounded-xl bg-indigo-50/80 border-2 border-indigo-200 p-4">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">TVA collectée nette</p>
-            <p class="text-2xl font-black text-indigo-800 mt-1">
-              {{ vat.totalVatCollected | number:'1.2-2' }} <span class="text-sm font-bold text-indigo-600">{{ cabinetCurrency() }}</span>
-            </p>
-          </div>
-
-          <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-4">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Total TTC net</p>
-            <p class="text-2xl font-black text-emerald-800 mt-1">
-              {{ vat.totalTTC | number:'1.2-2' }} <span class="text-sm font-bold text-emerald-600">{{ cabinetCurrency() }}</span>
-            </p>
-          </div>
-
-          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pièces comptabilisées</p>
-            <div class="flex items-baseline gap-2 mt-1">
-              <p class="text-2xl font-black text-slate-900">{{ vat.totalInvoicesCount + vat.totalCreditNotesCount }}</p>
-              <p class="text-xs font-semibold text-slate-500">
-                ({{ vat.totalInvoicesCount }} fact. · <span class="text-rose-600">{{ vat.totalCreditNotesCount }} avoir{{ vat.totalCreditNotesCount > 1 ? 's' : '' }}</span>)
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Ventilation par taux de TVA -->
-        <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">Ventilation par taux de TVA</h4>
-          <div class="overflow-x-auto rounded-xl border border-slate-200">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-50">
-                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th class="px-4 py-3">Taux de TVA</th>
-                  <th class="px-4 py-3 text-center">Documents</th>
-                  <th class="px-4 py-3 text-right">Base HT nette</th>
-                  <th class="px-4 py-3 text-right">TVA collectée</th>
-                  <th class="px-4 py-3 text-right">Total TTC net</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-xs">
-                @if (vat.byRate.length === 0) {
-                  <tr>
-                    <td colspan="5" class="px-4 py-6 text-center text-slate-400 font-medium">
-                      Aucune facture ou note de crédit sur cette période pour le régime sélectionné.
-                    </td>
-                  </tr>
-                } @else {
-                  @for (row of vat.byRate; track row.taxRate) {
-                    <tr class="hover:bg-slate-50/70">
-                      <td class="px-4 py-3 font-bold text-slate-800">
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                          {{ row.taxRate | number:'1.2-2' }} %
-                        </span>
-                      </td>
-                      <td class="px-4 py-3 text-center font-semibold text-slate-600">{{ row.documentCount }}</td>
-                      <td class="px-4 py-3 text-right font-semibold text-slate-800">{{ row.baseHT | number:'1.2-2' }} {{ cabinetCurrency() }}</td>
-                      <td class="px-4 py-3 text-right font-bold text-indigo-700">{{ row.vatAmount | number:'1.2-2' }} {{ cabinetCurrency() }}</td>
-                      <td class="px-4 py-3 text-right font-semibold text-slate-800">{{ row.totalTTC | number:'1.2-2' }} {{ cabinetCurrency() }}</td>
-                    </tr>
-                  }
-                  <tr class="bg-slate-100/80 font-black text-slate-900 border-t-2 border-slate-300">
-                    <td class="px-4 py-3 uppercase">Total net</td>
-                    <td class="px-4 py-3 text-center">{{ vat.totalInvoicesCount + vat.totalCreditNotesCount }}</td>
-                    <td class="px-4 py-3 text-right">{{ vat.totalBaseHT | number:'1.2-2' }} {{ cabinetCurrency() }}</td>
-                    <td class="px-4 py-3 text-right text-indigo-800">{{ vat.totalVatCollected | number:'1.2-2' }} {{ cabinetCurrency() }}</td>
-                    <td class="px-4 py-3 text-right">{{ vat.totalTTC | number:'1.2-2' }} {{ cabinetCurrency() }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Journal détaillé -->
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">
-              Journal détaillé ({{ vat.entries.length }} pièces)
-            </h4>
-            <button type="button" (click)="showVatJournal.set(!showVatJournal())"
-              class="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer">
-              {{ showVatJournal() ? 'Masquer le détail' : 'Afficher le détail' }}
+          @if (visiblePages()[0] > 1) {
+            <button type="button" (click)="goToPage(1)"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer">
+              1
             </button>
-          </div>
-
-          @if (showVatJournal()) {
-            <div class="overflow-x-auto max-h-96 overflow-y-auto rounded-xl border border-slate-200">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-50 sticky top-0 z-10">
-                  <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <th class="px-4 py-3">Date</th>
-                    <th class="px-4 py-3">N° Document</th>
-                    <th class="px-4 py-3">Type</th>
-                    <th class="px-4 py-3">Client / Destinataire</th>
-                    <th class="px-4 py-3">Statut</th>
-                    <th class="px-4 py-3 text-right">Base HT</th>
-                    <th class="px-4 py-3 text-right">TVA (%)</th>
-                    <th class="px-4 py-3 text-right">Montant TVA</th>
-                    <th class="px-4 py-3 text-right">Total TTC</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-xs">
-                  @if (vat.entries.length === 0) {
-                    <tr>
-                      <td colspan="9" class="px-4 py-6 text-center text-slate-400 font-medium">
-                        Aucune pièce à afficher.
-                      </td>
-                    </tr>
-                  } @else {
-                    @for (entry of vat.entries; track entry.invoiceId) {
-                      <tr class="hover:bg-slate-50/80 transition-colors"
-                          [ngClass]="entry.invoiceType === 'CREDIT_NOTE' ? 'bg-rose-50/30' : ''">
-                        <td class="px-4 py-2.5 whitespace-nowrap text-slate-600 font-medium">
-                          {{ entry.issueDate ? (entry.issueDate | date:'dd/MM/yyyy') : '—' }}
-                        </td>
-                        <td class="px-4 py-2.5 whitespace-nowrap">
-                          <a [routerLink]="['/home/billing/preview', entry.invoiceId]"
-                            class="font-bold text-indigo-700 hover:underline">
-                            {{ entry.numeroFacture || ('#' + entry.invoiceId) }}
-                          </a>
-                          @if (entry.dossierRef) {
-                            <span class="block text-[10px] text-slate-400">{{ entry.dossierRef }}</span>
-                          }
-                        </td>
-                        <td class="px-4 py-2.5 whitespace-nowrap">
-                          @if (entry.invoiceType === 'CREDIT_NOTE') {
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
-                              Note de crédit
-                            </span>
-                          } @else {
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                              Facture
-                            </span>
-                          }
-                        </td>
-                        <td class="px-4 py-2.5 font-semibold text-slate-800 max-w-[200px] truncate" [title]="entry.clientName">
-                          {{ entry.clientName }}
-                        </td>
-                        <td class="px-4 py-2.5 whitespace-nowrap">
-                          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold"
-                            [ngClass]="entry.status === 'PAID' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'">
-                            {{ getStatusLabel(entry.status) }}
-                          </span>
-                        </td>
-                        <td class="px-4 py-2.5 text-right whitespace-nowrap font-semibold"
-                            [ngClass]="entry.invoiceType === 'CREDIT_NOTE' ? 'text-rose-700' : 'text-slate-800'">
-                          {{ entry.baseHT | number:'1.2-2' }} {{ cabinetCurrency() }}
-                        </td>
-                        <td class="px-4 py-2.5 text-right whitespace-nowrap text-slate-600 font-medium">
-                          {{ entry.taxRate | number:'1.2-2' }}%
-                        </td>
-                        <td class="px-4 py-2.5 text-right whitespace-nowrap font-bold"
-                            [ngClass]="entry.invoiceType === 'CREDIT_NOTE' ? 'text-rose-700' : 'text-indigo-700'">
-                          {{ entry.vatAmount | number:'1.2-2' }} {{ cabinetCurrency() }}
-                        </td>
-                        <td class="px-4 py-2.5 text-right whitespace-nowrap font-bold"
-                            [ngClass]="entry.invoiceType === 'CREDIT_NOTE' ? 'text-rose-700' : 'text-slate-900'">
-                          {{ entry.totalTTC | number:'1.2-2' }} {{ cabinetCurrency() }}
-                        </td>
-                      </tr>
-                    }
-                  }
-                </tbody>
-              </table>
-            </div>
+            @if (visiblePages()[0] > 2) {
+              <span class="px-1 text-xs text-slate-400">…</span>
+            }
           }
+
+          @for (p of visiblePages(); track p) {
+            <button type="button" (click)="goToPage(p)"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer"
+              [ngClass]="p === currentPage() ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'">
+              {{ p }}
+            </button>
+          }
+
+          @if (visiblePages()[visiblePages().length - 1] < totalPages()) {
+            @if (visiblePages()[visiblePages().length - 1] < totalPages() - 1) {
+              <span class="px-1 text-xs text-slate-400">…</span>
+            }
+            <button type="button" (click)="goToPage(totalPages())"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer">
+              {{ totalPages() }}
+            </button>
+          }
+
+          <button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() >= totalPages()"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+            Suivant
+          </button>
         </div>
-      }
-    </div>
+      </div>
+    }
   </div>
 
 </div>
