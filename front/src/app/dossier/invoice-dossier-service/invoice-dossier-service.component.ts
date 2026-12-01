@@ -53,6 +53,10 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
   generatedTimeEntries: InvoiceTimeEntry[] = [];
   editingPrestationId: number | null = null;
   prestationForm: FormGroup;
+
+  // Recherche dans le sélecteur de type de prestation
+  serviceTypeSearch = '';
+  isServiceTypeDropdownOpen = false;
   
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -185,6 +189,8 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
       nbrOfMinutes: 5,
       status: InvoiceDossierServiceStatusEnum.A_FACTURE
     });
+    this.serviceTypeSearch = '';
+    this.isServiceTypeDropdownOpen = false;
     this.selectedDoneByUser = this.currentUser;
     this.showModal = true;
   }
@@ -219,12 +225,78 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
       invoiceTypeOfServiceId: prestation.invoiceTypeOfService?.id,
       status: prestation.status || InvoiceDossierServiceStatusEnum.A_FACTURE
     });
+    const currentType = prestation.invoiceTypeOfService;
+    this.serviceTypeSearch = currentType
+      ? `${currentType.description || ''} (${currentType.code || ''})`.trim()
+      : '';
+    this.isServiceTypeDropdownOpen = false;
     this.selectedDoneByUser = prestation.doneBy || null;
     this.showModal = true;
   }
 
   closeModal(): void {
+    this.isServiceTypeDropdownOpen = false;
     this.showModal = false;
+  }
+
+  get filteredTypesOfService(): InvoiceTypeOfService[] {
+    const selectedId = this.prestationForm.get('invoiceTypeOfServiceId')?.value;
+    const base = (this.typesOfService || []).filter(t => t.actif !== false || t.id === selectedId);
+    const q = this.normalizeSearch(this.serviceTypeSearch);
+    if (!q) return base;
+    // Si le champ correspond exactement au libellé déjà sélectionné, afficher toute la liste pour faciliter un changement
+    const selected = base.find(t => t.id === selectedId);
+    if (selected && this.normalizeSearch(`${selected.description || ''} (${selected.code || ''})`) === q) {
+      return base;
+    }
+    return base.filter(t =>
+      this.normalizeSearch(t.description || '').includes(q) ||
+      this.normalizeSearch(t.code || '').includes(q)
+    );
+  }
+
+  private normalizeSearch(value: string): string {
+    return (value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  onServiceTypeFocus(): void {
+    this.isServiceTypeDropdownOpen = true;
+  }
+
+  onServiceTypeSearchChange(value: string): void {
+    this.serviceTypeSearch = value;
+    this.isServiceTypeDropdownOpen = true;
+    const selectedId = this.prestationForm.get('invoiceTypeOfServiceId')?.value;
+    if (selectedId) {
+      const selected = this.typesOfService.find(t => t.id === selectedId);
+      const selectedLabel = selected ? `${selected.description || ''} (${selected.code || ''})`.trim() : '';
+      if (value.trim() !== selectedLabel) {
+        this.prestationForm.get('invoiceTypeOfServiceId')?.setValue(null);
+      }
+    }
+  }
+
+  selectServiceType(type: InvoiceTypeOfService): void {
+    this.prestationForm.get('invoiceTypeOfServiceId')?.setValue(type.id ?? null);
+    this.prestationForm.get('invoiceTypeOfServiceId')?.markAsTouched();
+    this.serviceTypeSearch = `${type.description || ''} (${type.code || ''})`.trim();
+    this.isServiceTypeDropdownOpen = false;
+  }
+
+  clearServiceType(): void {
+    this.serviceTypeSearch = '';
+    this.prestationForm.get('invoiceTypeOfServiceId')?.setValue(null);
+    this.isServiceTypeDropdownOpen = true;
+  }
+
+  closeServiceTypeDropdownDelayed(): void {
+    setTimeout(() => {
+      this.isServiceTypeDropdownOpen = false;
+    }, 180);
   }
 
   openUserSelection(): void {

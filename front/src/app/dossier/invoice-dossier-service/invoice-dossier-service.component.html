@@ -268,7 +268,7 @@
 <!-- Modal Ajout -->
 <div *ngIf="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
   <div
-    class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
     <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
       <h3 class="text-lg font-bold text-slate-800">{{ editingPrestationId ? ('PRESTATIONS.MODAL_TITLE_EDIT' | translate)
         : ('PRESTATIONS.MODAL_TITLE_ADD' | translate) }}</h3>
@@ -289,14 +289,86 @@
             class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm" />
         </div>
 
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">{{ 'PRESTATIONS.SERVICE_TYPE_LABEL' | translate
-            }}</label>
-          <select formControlName="invoiceTypeOfServiceId"
-            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm">
-            <option [ngValue]="null" disabled>{{ 'PRESTATIONS.SERVICE_TYPE_PLACEHOLDER' | translate }}</option>
-            <option *ngFor="let t of typesOfService" [value]="t.id">{{ t.description }} ({{ t.code }})</option>
-          </select>
+        <div class="relative">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="block text-sm font-semibold text-slate-700">{{ 'PRESTATIONS.SERVICE_TYPE_LABEL' | translate
+              }}</label>
+            <a [routerLink]="['/home/administration/invoice-type-of-service']" (click)="closeModal()"
+              class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+              </svg>
+              <span>Ajouter une nouvelle prestation</span>
+            </a>
+          </div>
+
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+            <input type="text" [ngModel]="serviceTypeSearch" (ngModelChange)="onServiceTypeSearchChange($event)"
+              [ngModelOptions]="{ standalone: true }" (focus)="onServiceTypeFocus()"
+              (blur)="closeServiceTypeDropdownDelayed()"
+              [placeholder]="('PRESTATIONS.SERVICE_TYPE_PLACEHOLDER' | translate) + ' (rechercher par nom ou code...)'"
+              autocomplete="off"
+              class="w-full ps-9 pe-16 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm bg-white" />
+
+            <div class="absolute end-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              <button *ngIf="serviceTypeSearch" type="button" (mousedown)="$event.preventDefault()"
+                (click)="clearServiceType()"
+                class="p-1 text-slate-400 hover:text-slate-600 rounded transition cursor-pointer" title="Effacer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+              <button type="button" (mousedown)="$event.preventDefault()"
+                (click)="isServiceTypeDropdownOpen = !isServiceTypeDropdownOpen"
+                class="p-1 text-slate-400 hover:text-slate-600 rounded transition cursor-pointer">
+                <svg class="w-4 h-4 transition-transform" [class.rotate-180]="isServiceTypeDropdownOpen" fill="none"
+                  stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Liste déroulante filtrable -->
+          <div *ngIf="isServiceTypeDropdownOpen"
+            class="absolute z-30 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100">
+            <button *ngFor="let t of filteredTypesOfService" type="button" (mousedown)="$event.preventDefault()"
+              (click)="selectServiceType(t)"
+              class="w-full text-start px-3.5 py-2.5 text-sm hover:bg-indigo-50/70 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+              [ngClass]="{'bg-indigo-50 text-indigo-800 font-semibold': prestationForm.get('invoiceTypeOfServiceId')?.value === t.id, 'text-slate-700': prestationForm.get('invoiceTypeOfServiceId')?.value !== t.id}">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium">{{ t.description }}</p>
+                <p class="text-[11px] font-mono text-slate-400">{{ t.code }}</p>
+              </div>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <span *ngIf="t.price5min !== undefined && t.price5min !== null"
+                  class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                  {{ t.price5min }} / 5m
+                </span>
+                <svg *ngIf="prestationForm.get('invoiceTypeOfServiceId')?.value === t.id"
+                  class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                </svg>
+              </div>
+            </button>
+
+            <div *ngIf="filteredTypesOfService.length === 0"
+              class="px-4 py-4 text-center text-xs text-slate-500 space-y-2">
+              <p>Aucune prestation trouvée pour « {{ serviceTypeSearch }} ».</p>
+              <a [routerLink]="['/home/administration/invoice-type-of-service']" (click)="closeModal()"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span>Créer cette prestation</span>
+              </a>
+            </div>
+          </div>
         </div>
 
         <div>

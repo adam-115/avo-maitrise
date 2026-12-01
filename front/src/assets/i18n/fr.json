@@ -460,6 +460,7 @@
     "DELETE_ERROR": "Impossible de supprimer la prestation.",
     "ACTION_UNAUTHORIZED": "Action non autorisée",
     "CANNOT_DELETE_BILLED": "Impossible de supprimer une prestation déjà facturée ou en cours de facturation.",
+    "CREATION_DATE": "Date de saisie",
     "NO_PRESTATION": "Aucune prestation enregistrée pour ce dossier.",
     "MODAL_TITLE_EDIT": "Modifier la prestation",
     "MODAL_TITLE_ADD": "Ajouter une prestation",
