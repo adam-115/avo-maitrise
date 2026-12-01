@@ -24,11 +24,13 @@ export class ProfileCabinet implements OnInit {
   
   isLoading = true;
   isSaving = false;
+  removeLogoRequested = false;
 
   ngOnInit(): void {
     this.profileForm = this.fb.group({
       id: [null],
       name: ['', [Validators.required, Validators.minLength(2)]],
+      badge: ['', [Validators.maxLength(100)]],
       siret: [''],
       vatNumber: [''],
       website: [''],
@@ -120,10 +122,18 @@ export class ProfileCabinet implements OnInit {
     ).then((confirmed) => {
       if (confirmed) {
         this.isSaving = true;
-        const profileData: CabinetProfile = this.profileForm.value;
+        const profileData: CabinetProfile = {
+          ...this.profileForm.value,
+          removeLogo: this.removeLogoRequested
+        };
         this.profileService.updateProfile(profileData).subscribe({
           next: (updatedProfile) => {
-            this.profileForm.patchValue(updatedProfile);
+            this.removeLogoRequested = false;
+            this.profileForm.patchValue({
+              ...updatedProfile,
+              logo: updatedProfile?.logo ?? null,
+              logoContentType: updatedProfile?.logoContentType ?? null
+            });
             this.alertService.success('Profil du cabinet et identité visuelle mis à jour avec succès.');
             this.isSaving = false;
           },
@@ -159,14 +169,16 @@ export class ProfileCabinet implements OnInit {
   }
 
   onLogoSelected(event: any): void {
-    const file = event.target.files[0];
-    if (file) {
+    const file: File | undefined = event.target?.files?.[0];
+    if (!file) return;
+
+    this.removeLogoRequested = false;
+
+    if (file.type === 'image/svg+xml') {
       const reader = new FileReader();
       reader.onload = (e: any) => {
         const result = e.target.result as string;
-        const base64Index = result.indexOf('base64,') + 7;
-        const base64 = result.substring(base64Index);
-        
+        const base64 = result.substring(result.indexOf('base64,') + 7);
         this.profileForm.patchValue({
           logo: base64,
           logoContentType: file.type
@@ -174,10 +186,77 @@ export class ProfileCabinet implements OnInit {
         this.profileForm.markAsDirty();
       };
       reader.readAsDataURL(file);
+    } else {
+      this.resizeLogoImage(file, 400).then(({ base64, contentType }) => {
+        this.profileForm.patchValue({
+          logo: base64,
+          logoContentType: contentType
+        });
+        this.profileForm.markAsDirty();
+      });
+    }
+
+    if (event.target) {
+      event.target.value = '';
     }
   }
 
+  private resizeLogoImage(file: File, maxSize: number): Promise<{ base64: string; contentType: string }> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        let targetW = img.width;
+        let targetH = img.height;
+        if (targetW > maxSize || targetH > maxSize) {
+          const ratio = Math.min(maxSize / targetW, maxSize / targetH);
+          targetW = Math.max(1, Math.round(targetW * ratio));
+          targetH = Math.max(1, Math.round(targetH * ratio));
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          this.readRawBase64(file).then(resolve);
+          return;
+        }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+        const isJpeg = file.type === 'image/jpeg' || file.type === 'image/jpg';
+        const outType = isJpeg ? 'image/jpeg' : 'image/png';
+        const dataUrl = isJpeg ? canvas.toDataURL(outType, 0.9) : canvas.toDataURL(outType);
+        const base64 = dataUrl.substring(dataUrl.indexOf('base64,') + 7);
+        resolve({ base64, contentType: outType });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        this.readRawBase64(file).then(resolve);
+      };
+      img.src = objectUrl;
+    });
+  }
+
+  private readRawBase64(file: File): Promise<{ base64: string; contentType: string }> {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e: any) => {
+        const result = e.target.result as string;
+        resolve({
+          base64: result.substring(result.indexOf('base64,') + 7),
+          contentType: file.type || 'image/png'
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   removeLogo(): void {
+    this.removeLogoRequested = true;
     this.profileForm.patchValue({
       logo: null,
       logoContentType: null

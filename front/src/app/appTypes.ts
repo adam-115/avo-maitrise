@@ -802,6 +802,7 @@ export interface InvoiceTimeEntry {
 export interface CabinetProfile {
   id?: number;
   name?: string;
+  badge?: string;
   address?: string;
   city?: string;
   postalCode?: string;
@@ -813,8 +814,9 @@ export interface CabinetProfile {
   vatNumber?: string;
   iban?: string;
   bic?: string;
-  logo?: string; // base64 encoded byte[]
-  logoContentType?: string;
+  logo?: string | null; // base64 encoded byte[]
+  logoContentType?: string | null;
+  removeLogo?: boolean;
   currency?: string;
   tvaRate?: number;
 }

@@ -23,6 +23,9 @@ public class CabinetProfile {
     @Column(name = "name", nullable = false)
     private String name;
 
+    @Column(name = "badge", length = 100)
+    private String badge;
+
     @Column(name = "address")
     private String address;
 

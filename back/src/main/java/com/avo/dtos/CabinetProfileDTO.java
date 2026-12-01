@@ -24,6 +24,9 @@ public class CabinetProfileDTO {
     @Size(max = 150, message = "Le nom du cabinet ne doit pas dépasser 150 caractères")
     private String name;
 
+    @Size(max = 100, message = "Le badge du cabinet ne doit pas dépasser 100 caractères")
+    private String badge;
+
     @Size(max = 255, message = "L'adresse ne doit pas dépasser 255 caractères")
     private String address;
 
@@ -60,6 +63,7 @@ public class CabinetProfileDTO {
 
     private byte[] logo;
     private String logoContentType;
+    private Boolean removeLogo;
     private String currency;
     private Double tvaRate;
 }

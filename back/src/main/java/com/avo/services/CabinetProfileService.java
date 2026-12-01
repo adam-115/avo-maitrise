@@ -44,9 +44,10 @@ public class CabinetProfileService {
             entity = mapper.toEntity(dto);
             entity.setId(existing.getId()); // preserve ID to update existing record
             
-            // If the DTO doesn't include a logo but existing has one, we should probably preserve it unless explicitly cleared.
-            // This depends on the exact logic desired. For now, assume mapper sets all.
-            if (dto.getLogo() == null && existing.getLogo() != null) {
+            if (Boolean.TRUE.equals(dto.getRemoveLogo())) {
+                entity.setLogo(null);
+                entity.setLogoContentType(null);
+            } else if (dto.getLogo() == null && existing.getLogo() != null) {
                 entity.setLogo(existing.getLogo());
                 entity.setLogoContentType(existing.getLogoContentType());
             }

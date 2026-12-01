@@ -184,6 +184,17 @@
           <p class="text-[11px] text-slate-400 mt-1 font-medium">{{ 'PROFILE_CABINET.COMPANY_NAME_HELP' | translate }}</p>
         </div>
 
+        <!-- Badge / Sous-titre du Cabinet (affiché dans le menu latéral) -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2" for="cabinetBadge">
+            Badge / Sous-titre du cabinet
+          </label>
+          <input type="text" id="cabinetBadge" formControlName="badge" maxlength="100"
+            placeholder="Ex. Cabinet Juridique, Avocats à la Cour..."
+            class="w-full px-4 py-3 rounded-2xl bg-white border-2 border-slate-300 hover:border-slate-400 focus:border-amber-600 text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-amber-500/10 transition-all shadow-2xs" />
+          <p class="text-[11px] text-slate-400 mt-1 font-medium">Affiché sous le nom du cabinet dans la barre de navigation.</p>
+        </div>
+
         <!-- SIRET / Matricule / N° Ordre -->
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2" for="siret">

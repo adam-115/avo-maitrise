@@ -36,12 +36,14 @@ export class Home implements OnInit, OnDestroy {
   isSidebarOpen: boolean = false;
   isSidebarCollapsed: boolean = false;
   cabinetName: string = 'SI-LÉGAL';
+  cabinetBadge: string | null = null;
   cabinetLogoSrc: string = '/logo-app.jpg';
   activeRoute: string = 'home';
   paths = NavigationService;
   environment = environment;
   currentLang: string = 'fr';
   private routerSubscription?: Subscription;
+  private profileSubscription?: Subscription;
 
   constructor() {
     this.translate.addLangs(['fr', 'en', 'es', 'de', 'it', 'ar']);
@@ -55,21 +57,23 @@ export class Home implements OnInit, OnDestroy {
       this.isSidebarCollapsed = localStorage.getItem('avo_sidebar_collapsed') === 'true';
     } catch {}
 
-    // Charger le nom et le logo du cabinet (marque blanche)
-    this.cabinetProfileService.getProfile().subscribe({
-      next: (profile) => {
-        if (profile?.name?.trim()) {
-          this.cabinetName = profile.name.trim();
-        }
-        if (profile?.logo) {
-          const mime = profile.logoContentType || 'image/png';
-          this.cabinetLogoSrc = profile.logo.startsWith('data:')
-            ? profile.logo
-            : `data:${mime};base64,${profile.logo}`;
-        }
-      },
-      error: () => {}
+    // Écouter les mises à jour du profil du cabinet (nom, badge, logo ou suppression de logo)
+    this.profileSubscription = this.cabinetProfileService.profile$.subscribe((profile) => {
+      if (!profile) return;
+      this.cabinetName = profile.name?.trim() || 'SI-LÉGAL';
+      this.cabinetBadge = profile.badge?.trim() || null;
+      if (profile.logo) {
+        const mime = profile.logoContentType || 'image/png';
+        this.cabinetLogoSrc = profile.logo.startsWith('data:')
+          ? profile.logo
+          : `data:${mime};base64,${profile.logo}`;
+      } else {
+        this.cabinetLogoSrc = '/logo-app.jpg';
+      }
     });
+
+    // Charger le profil initial du cabinet (marque blanche)
+    this.cabinetProfileService.getProfile().subscribe({ error: () => {} });
 
     // Vérifier si l'IA et l'intégration Messagerie/Calendrier sont activées
     this.aiStatusService.checkAiStatus();
@@ -89,6 +93,9 @@ export class Home implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.routerSubscription) {
       this.routerSubscription.unsubscribe();
+    }
+    if (this.profileSubscription) {
+      this.profileSubscription.unsubscribe();
     }
   }
 
