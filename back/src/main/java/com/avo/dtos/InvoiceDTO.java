@@ -52,4 +52,19 @@ public class InvoiceDTO {
 
     @Size(max = 1000, message = "La note ne doit pas dépasser 1000 caractères")
     private String note;
+
+    @Size(max = 30)
+    private String recipientType;
+
+    @Size(max = 500)
+    private String recipientName;
+
+    @Size(max = 1000)
+    private String recipientAddress;
+
+    @Size(max = 255)
+    private String externalReference;
+
+    @Size(max = 120)
+    private String documentTitle;
 }

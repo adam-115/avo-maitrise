@@ -94,6 +94,11 @@ public class InvoiceService {
                 entity.setDueDate(existingInvoice.getDueDate());
                 entity.setNote(existingInvoice.getNote());
                 entity.setIssueDate(existingInvoice.getIssueDate());
+                entity.setRecipientType(existingInvoice.getRecipientType());
+                entity.setRecipientName(existingInvoice.getRecipientName());
+                entity.setRecipientAddress(existingInvoice.getRecipientAddress());
+                entity.setExternalReference(existingInvoice.getExternalReference());
+                entity.setDocumentTitle(existingInvoice.getDocumentTitle());
             }
         }
 

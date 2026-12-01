@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="create-cabinet-billing-recipient-table" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="cabinet_billing_recipient"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cabinet_billing_recipient">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="cabinet_profile_id" type="BIGINT">
+                <constraints nullable="false"
+                             foreignKeyName="fk_cabinet_billing_recipient_profile"
+                             referencedTableName="cabinet_profile"
+                             referencedColumnNames="id"/>
+            </column>
+            <column name="label" type="VARCHAR(150)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="region" type="VARCHAR(100)"/>
+            <column name="category" type="VARCHAR(30)" defaultValue="BATONNIER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="recipient_name" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="recipient_address" type="VARCHAR(1000)"/>
+            <column name="is_default" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="actif" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

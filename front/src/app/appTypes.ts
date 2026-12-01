@@ -763,6 +763,11 @@ export interface InvoiceDossierService {
   status?: InvoiceDossierServiceStatusEnum;
   createdBy?: User;
   doneBy?: User;
+  invoiceTitle?: string | null;
+  invoiceDescription?: string | null;
+  showDescriptionOnInvoice?: boolean;
+  showDurationOnInvoice?: boolean;
+  showCodeOnInvoice?: boolean;
 }
 
 export enum InvoiceStatusEnum {
@@ -789,6 +794,11 @@ export interface InvoiceEntity {
   isDisputed: boolean;
   dossier?: Dossier;
   note?: string;
+  recipientType?: 'CLIENT' | 'BATONNIER' | 'INSTITUTION' | 'CUSTOM' | string;
+  recipientName?: string | null;
+  recipientAddress?: string | null;
+  externalReference?: string | null;
+  documentTitle?: string | null;
 }
 
 export interface InvoiceTimeEntry {
@@ -799,6 +809,22 @@ export interface InvoiceTimeEntry {
   price5min: number;
   isForfait?: boolean;
   forfaitAmount?: number | null;
+  invoiceTitle?: string | null;
+  invoiceDescription?: string | null;
+  showDescriptionOnInvoice?: boolean;
+  showDurationOnInvoice?: boolean;
+  showCodeOnInvoice?: boolean;
+}
+
+export interface CabinetBillingRecipient {
+  id?: number;
+  label: string;
+  region?: string;
+  category: 'BATONNIER' | 'ASSURANCE' | 'AUTRE' | string;
+  recipientName: string;
+  recipientAddress?: string;
+  isDefault?: boolean;
+  actif?: boolean;
 }
 
 export interface CabinetProfile {
@@ -821,6 +847,9 @@ export interface CabinetProfile {
   removeLogo?: boolean;
   currency?: string;
   tvaRate?: number;
+  batonnierName?: string;
+  batonnierAddress?: string;
+  billingRecipients?: CabinetBillingRecipient[];
 }
 
 export interface AiConfigurationDTO {

@@ -1,10 +1,13 @@
 package com.avo.services;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.avo.dtos.CabinetProfileDTO;
+import com.avo.entities.CabinetBillingRecipient;
 import com.avo.entities.CabinetProfile;
 import com.avo.mappers.CabinetProfileMapper;
 import com.avo.repositories.CabinetProfileRepository;
@@ -32,6 +35,7 @@ public class CabinetProfileService {
         return mapper.toDto(profiles.get(0));
     }
 
+    @Transactional
     public CabinetProfileDTO updateProfile(CabinetProfileDTO dto) {
         log.info("[ENTER] Executing updateProfile");
         CabinetProfile entity;
@@ -51,6 +55,13 @@ public class CabinetProfileService {
                 entity.setLogo(existing.getLogo());
                 entity.setLogoContentType(existing.getLogoContentType());
             }
+        }
+
+        if (entity.getBillingRecipients() == null) {
+            entity.setBillingRecipients(new ArrayList<>());
+        }
+        for (CabinetBillingRecipient recipient : entity.getBillingRecipients()) {
+            recipient.setCabinetProfile(entity);
         }
         
         return mapper.toDto(repository.save(entity));

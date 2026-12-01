@@ -57,6 +57,8 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
   // Recherche dans le sélecteur de type de prestation
   serviceTypeSearch = '';
   isServiceTypeDropdownOpen = false;
+  showInvoiceDisplayOptions = false;
+  private lastAutoFilledInfo: string | null = null;
   
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -85,7 +87,12 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
       info: ['', Validators.required],
       nbrOfMinutes: [5, [Validators.required, Validators.min(5)]],
       invoiceTypeOfServiceId: [null, Validators.required],
-      status: [InvoiceDossierServiceStatusEnum.A_FACTURE, Validators.required]
+      status: [InvoiceDossierServiceStatusEnum.A_FACTURE, Validators.required],
+      invoiceTitle: [''],
+      invoiceDescription: [''],
+      showDescriptionOnInvoice: [true],
+      showDurationOnInvoice: [true],
+      showCodeOnInvoice: [true]
     });
   }
 
@@ -187,10 +194,17 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
     this.prestationForm.reset({ 
       serviceDate: this.getTodayDateString(),
       nbrOfMinutes: 5,
-      status: InvoiceDossierServiceStatusEnum.A_FACTURE
+      status: InvoiceDossierServiceStatusEnum.A_FACTURE,
+      invoiceTitle: '',
+      invoiceDescription: '',
+      showDescriptionOnInvoice: true,
+      showDurationOnInvoice: true,
+      showCodeOnInvoice: true
     });
     this.serviceTypeSearch = '';
     this.isServiceTypeDropdownOpen = false;
+    this.showInvoiceDisplayOptions = false;
+    this.lastAutoFilledInfo = null;
     this.selectedDoneByUser = this.currentUser;
     this.showModal = true;
   }
@@ -223,13 +237,27 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
       info: prestation.info,
       nbrOfMinutes: prestation.nbrOfMinutes,
       invoiceTypeOfServiceId: prestation.invoiceTypeOfService?.id,
-      status: prestation.status || InvoiceDossierServiceStatusEnum.A_FACTURE
+      status: prestation.status || InvoiceDossierServiceStatusEnum.A_FACTURE,
+      invoiceTitle: prestation.invoiceTitle || '',
+      invoiceDescription: prestation.invoiceDescription || '',
+      showDescriptionOnInvoice: prestation.showDescriptionOnInvoice !== false,
+      showDurationOnInvoice: prestation.showDurationOnInvoice !== false,
+      showCodeOnInvoice: prestation.showCodeOnInvoice !== false
     });
+    const hasCustomDisplay = !!(
+      prestation.invoiceTitle ||
+      prestation.invoiceDescription ||
+      prestation.showDescriptionOnInvoice === false ||
+      prestation.showDurationOnInvoice === false ||
+      prestation.showCodeOnInvoice === false
+    );
+    this.showInvoiceDisplayOptions = hasCustomDisplay;
     const currentType = prestation.invoiceTypeOfService;
     this.serviceTypeSearch = currentType
       ? `${currentType.description || ''} (${currentType.code || ''})`.trim()
       : '';
     this.isServiceTypeDropdownOpen = false;
+    this.lastAutoFilledInfo = null;
     this.selectedDoneByUser = prestation.doneBy || null;
     this.showModal = true;
   }
@@ -285,6 +313,14 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
     this.prestationForm.get('invoiceTypeOfServiceId')?.markAsTouched();
     this.serviceTypeSearch = `${type.description || ''} (${type.code || ''})`.trim();
     this.isServiceTypeDropdownOpen = false;
+
+    const infoControl = this.prestationForm.get('info');
+    const currentInfo = (infoControl?.value || '').trim();
+    if (!currentInfo || (this.lastAutoFilledInfo !== null && currentInfo === this.lastAutoFilledInfo)) {
+      const defaultDesc = (type.description || '').trim();
+      infoControl?.setValue(defaultDesc);
+      this.lastAutoFilledInfo = defaultDesc;
+    }
   }
 
   clearServiceType(): void {
@@ -297,6 +333,48 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
     setTimeout(() => {
       this.isServiceTypeDropdownOpen = false;
     }, 180);
+  }
+
+  copyInternalInfoToInvoiceDescription(): void {
+    const info = this.prestationForm.get('info')?.value || '';
+    this.prestationForm.get('invoiceDescription')?.setValue(info);
+  }
+
+  get selectedTypeForPreview(): InvoiceTypeOfService | undefined {
+    const id = this.prestationForm.get('invoiceTypeOfServiceId')?.value;
+    return this.typesOfService.find(t => String(t.id) === String(id));
+  }
+
+  get previewInvoiceTitle(): string {
+    const customTitle = (this.prestationForm.get('invoiceTitle')?.value || '').trim();
+    const showCode = this.prestationForm.get('showCodeOnInvoice')?.value !== false;
+    const type = this.selectedTypeForPreview;
+    const code = type?.code || '';
+    const defaultTitle = type?.description || 'Prestation';
+    const baseTitle = customTitle || defaultTitle;
+    return showCode && code ? `${code} - ${baseTitle}` : baseTitle;
+  }
+
+  get previewInvoiceDescription(): string | null {
+    if (this.prestationForm.get('showDescriptionOnInvoice')?.value === false) return null;
+    const customDesc = (this.prestationForm.get('invoiceDescription')?.value || '').trim();
+    if (customDesc) return customDesc;
+    const internalInfo = (this.prestationForm.get('info')?.value || '').trim();
+    return internalInfo || null;
+  }
+
+  get previewInvoiceDuration(): string {
+    if (this.prestationForm.get('showDurationOnInvoice')?.value === false) return '—';
+    return `${this.prestationForm.get('nbrOfMinutes')?.value || 0} min`;
+  }
+
+  get invoiceDisplaySummary(): string {
+    const parts: string[] = [];
+    parts.push((this.prestationForm.get('invoiceTitle')?.value || '').trim() ? 'Titre perso.' : 'Titre auto');
+    if (this.prestationForm.get('showCodeOnInvoice')?.value !== false) parts.push('Code');
+    if (this.prestationForm.get('showDescriptionOnInvoice')?.value !== false) parts.push('Description');
+    if (this.prestationForm.get('showDurationOnInvoice')?.value !== false) parts.push('Durée');
+    return parts.join(' • ');
   }
 
   openUserSelection(): void {
@@ -333,6 +411,11 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
         invoiceDossierService: p,
         nbrOfMinutes: p.nbrOfMinutes || 0,
         price5min: p.invoiceTypeOfService?.price5min || 0,
+        invoiceTitle: p.invoiceTitle || null,
+        invoiceDescription: p.invoiceDescription || null,
+        showDescriptionOnInvoice: p.showDescriptionOnInvoice !== false,
+        showDurationOnInvoice: p.showDurationOnInvoice !== false,
+        showCodeOnInvoice: p.showCodeOnInvoice !== false
       } as InvoiceTimeEntry;
     });
 
@@ -396,7 +479,12 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
         dossier: { id: Number(this.dossierId) } as any,
         invoiceTypeOfService: type,
         status: formValue.status,
-        doneBy: this.selectedDoneByUser || undefined
+        doneBy: this.selectedDoneByUser || undefined,
+        invoiceTitle: (formValue.invoiceTitle || '').trim() || null,
+        invoiceDescription: (formValue.invoiceDescription || '').trim() || null,
+        showDescriptionOnInvoice: formValue.showDescriptionOnInvoice !== false,
+        showDurationOnInvoice: formValue.showDurationOnInvoice !== false,
+        showCodeOnInvoice: formValue.showCodeOnInvoice !== false
       };
 
       if (this.editingPrestationId) {

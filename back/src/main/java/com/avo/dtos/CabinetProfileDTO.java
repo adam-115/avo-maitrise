@@ -1,5 +1,7 @@
 package com.avo.dtos;
 
+import java.util.List;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -66,4 +68,12 @@ public class CabinetProfileDTO {
     private Boolean removeLogo;
     private String currency;
     private Double tvaRate;
+
+    @Size(max = 255, message = "Le nom du Bâtonnier ne doit pas dépasser 255 caractères")
+    private String batonnierName;
+
+    @Size(max = 500, message = "L'adresse du Bâtonnier ne doit pas dépasser 500 caractères")
+    private String batonnierAddress;
+
+    private List<CabinetBillingRecipientDTO> billingRecipients;
 }

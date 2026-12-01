@@ -218,5 +218,47 @@ export class InvoicePreviewComponent implements OnInit {
   get clientType(): string | undefined {
     return this.invoice()?.dossier?.client?.type;
   }
+
+  get isThirdPartyRecipient(): boolean {
+    const inv = this.invoice();
+    return !!(inv?.recipientType && inv.recipientType !== 'CLIENT' && inv.recipientName?.trim());
+  }
+
+  get recipientDisplayName(): string {
+    return this.isThirdPartyRecipient ? (this.invoice()!.recipientName!.trim()) : this.clientName;
+  }
+
+  get recipientDisplayAddress(): string {
+    return this.isThirdPartyRecipient ? (this.invoice()?.recipientAddress?.trim() || '') : this.clientAddress;
+  }
+
+  get recipientBadgeLabel(): string | undefined {
+    if (!this.isThirdPartyRecipient) return this.clientType;
+    if (this.invoice()?.recipientType === 'BATONNIER') return 'Assistance Judiciaire';
+    if (this.invoice()?.recipientType === 'INSTITUTION') return 'Institution';
+    return 'Tiers payeur';
+  }
+
+  getEntryDisplayTitle(entry: any): string {
+    const showCode = entry?.showCodeOnInvoice !== false;
+    const code = entry?.invoiceDossierService?.invoiceTypeOfService?.code || '';
+    const typeDesc = entry?.invoiceDossierService?.invoiceTypeOfService?.description || '';
+    const customTitle = (entry?.invoiceTitle || '').trim();
+    if (customTitle) {
+      return showCode && code ? `${code} - ${customTitle}` : customTitle;
+    }
+    if (showCode && code) {
+      return typeDesc ? `${code} - ${typeDesc}` : code;
+    }
+    return typeDesc || 'Prestation';
+  }
+
+  getEntryDisplayDescription(entry: any): string | null {
+    if (entry?.showDescriptionOnInvoice === false) return null;
+    const customDesc = (entry?.invoiceDescription || '').trim();
+    if (customDesc) return customDesc;
+    const internalInfo = (entry?.invoiceDossierService?.info || '').trim();
+    return internalInfo || null;
+  }
 }
 

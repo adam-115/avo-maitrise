@@ -22,4 +22,9 @@ public class InvoiceTimeEntryDTO {
     private BigDecimal price5min;
     private Boolean isForfait;
     private BigDecimal forfaitAmount;
+    private String invoiceTitle;
+    private String invoiceDescription;
+    private Boolean showDescriptionOnInvoice;
+    private Boolean showDurationOnInvoice;
+    private Boolean showCodeOnInvoice;
 }

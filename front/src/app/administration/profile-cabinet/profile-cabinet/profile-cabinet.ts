@@ -1,17 +1,17 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CabinetProfileService } from '../../../services/cabinet-profile.service';
 import { AlertService } from '../../../services/alert-service';
 import { NavigationService } from '../../../services/navigation-service';
-import { CabinetProfile } from '../../../appTypes';
+import { CabinetBillingRecipient, CabinetProfile } from '../../../appTypes';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-profile-cabinet',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslatePipe],
   templateUrl: './profile-cabinet.html',
   styleUrl: './profile-cabinet.css'
 })
@@ -25,6 +25,24 @@ export class ProfileCabinet implements OnInit {
   isLoading = true;
   isSaving = false;
   removeLogoRequested = false;
+
+  // Barreaux / Bâtonniers & Tiers payeurs du cabinet (OneToMany)
+  billingRecipients: CabinetBillingRecipient[] = [];
+  showRecipientModal = false;
+  editingRecipientIndex: number | null = null;
+  recipientDraft: CabinetBillingRecipient = this.createEmptyRecipient();
+
+  private createEmptyRecipient(): CabinetBillingRecipient {
+    return {
+      label: '',
+      region: '',
+      category: 'BATONNIER',
+      recipientName: "À Monsieur le Bâtonnier\nDe l'Ordre des Avocats\nMe ",
+      recipientAddress: '',
+      isDefault: false,
+      actif: true
+    };
+  }
 
   ngOnInit(): void {
     this.profileForm = this.fb.group({
@@ -45,7 +63,9 @@ export class ProfileCabinet implements OnInit {
       iban: [''],
       bic: [''],
       logo: [null],
-      logoContentType: [null]
+      logoContentType: [null],
+      batonnierName: [''],
+      batonnierAddress: ['']
     });
 
     this.loadProfile();
@@ -65,6 +85,7 @@ export class ProfileCabinet implements OnInit {
             currency: profile.currency || 'EUR',
             tvaRate: profile.tvaRate ?? 20
           });
+          this.billingRecipients = (profile.billingRecipients || []).map(r => ({ ...r }));
         }
         this.isLoading = false;
       },
@@ -124,7 +145,8 @@ export class ProfileCabinet implements OnInit {
         this.isSaving = true;
         const profileData: CabinetProfile = {
           ...this.profileForm.value,
-          removeLogo: this.removeLogoRequested
+          removeLogo: this.removeLogoRequested,
+          billingRecipients: this.billingRecipients
         };
         this.profileService.updateProfile(profileData).subscribe({
           next: (updatedProfile) => {
@@ -134,6 +156,7 @@ export class ProfileCabinet implements OnInit {
               logo: updatedProfile?.logo ?? null,
               logoContentType: updatedProfile?.logoContentType ?? null
             });
+            this.billingRecipients = (updatedProfile?.billingRecipients || []).map(r => ({ ...r }));
             this.alertService.success('Profil du cabinet et identité visuelle mis à jour avec succès.');
             this.isSaving = false;
           },
@@ -262,5 +285,75 @@ export class ProfileCabinet implements OnInit {
       logoContentType: null
     });
     this.profileForm.markAsDirty();
+  }
+
+  openAddRecipientModal(): void {
+    this.editingRecipientIndex = null;
+    this.recipientDraft = this.createEmptyRecipient();
+    if (this.billingRecipients.length === 0) {
+      this.recipientDraft.isDefault = true;
+    }
+    this.showRecipientModal = true;
+  }
+
+  openEditRecipientModal(index: number): void {
+    const existing = this.billingRecipients[index];
+    if (!existing) return;
+    this.editingRecipientIndex = index;
+    this.recipientDraft = { ...existing };
+    this.showRecipientModal = true;
+  }
+
+  closeRecipientModal(): void {
+    this.showRecipientModal = false;
+    this.editingRecipientIndex = null;
+  }
+
+  saveRecipientDraft(): void {
+    if (!this.recipientDraft.label?.trim() || !this.recipientDraft.recipientName?.trim()) {
+      this.alertService.displayMessage('Champs requis', 'Le libellé et le nom du destinataire sont obligatoires.', 'warning');
+      return;
+    }
+    const cleaned: CabinetBillingRecipient = {
+      ...this.recipientDraft,
+      label: this.recipientDraft.label.trim(),
+      region: this.recipientDraft.region?.trim() || '',
+      category: this.recipientDraft.category || 'BATONNIER',
+      recipientName: this.recipientDraft.recipientName.trim(),
+      recipientAddress: this.recipientDraft.recipientAddress?.trim() || '',
+      isDefault: !!this.recipientDraft.isDefault,
+      actif: this.recipientDraft.actif !== false
+    };
+
+    if (cleaned.isDefault) {
+      this.billingRecipients.forEach(r => (r.isDefault = false));
+    }
+
+    if (this.editingRecipientIndex !== null) {
+      this.billingRecipients[this.editingRecipientIndex] = cleaned;
+    } else {
+      this.billingRecipients.push(cleaned);
+    }
+
+    this.profileForm.markAsDirty();
+    this.closeRecipientModal();
+  }
+
+  setDefaultRecipient(index: number): void {
+    this.billingRecipients.forEach((r, i) => (r.isDefault = i === index));
+    this.profileForm.markAsDirty();
+  }
+
+  deleteRecipient(index: number): void {
+    this.billingRecipients.splice(index, 1);
+    this.profileForm.markAsDirty();
+  }
+
+  getRecipientCategoryLabel(cat?: string): string {
+    switch (cat) {
+      case 'BATONNIER': return 'Bâtonnier / AJ';
+      case 'ASSURANCE': return 'Assurance PJ';
+      default: return 'Tiers payeur';
+    }
   }
 }

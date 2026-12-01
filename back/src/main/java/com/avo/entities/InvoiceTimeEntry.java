@@ -42,6 +42,22 @@ public class InvoiceTimeEntry {
     @Column(name = "forfait_amount", precision = 19, scale = 2)
     private BigDecimal forfaitAmount;
 
+    // Options d'affichage sur la facture (recopiées depuis la prestation, surchageables dans l'éditeur)
+    @Column(name = "invoice_title", length = 255)
+    private String invoiceTitle;
+
+    @Column(name = "invoice_description", columnDefinition = "TEXT")
+    private String invoiceDescription;
+
+    @Column(name = "show_description_on_invoice", nullable = false)
+    private Boolean showDescriptionOnInvoice = true;
+
+    @Column(name = "show_duration_on_invoice", nullable = false)
+    private Boolean showDurationOnInvoice = true;
+
+    @Column(name = "show_code_on_invoice", nullable = false)
+    private Boolean showCodeOnInvoice = true;
+
     @PrePersist
     @PreUpdate
     private void ensureDefaults() {
@@ -50,6 +66,15 @@ public class InvoiceTimeEntry {
         }
         if (this.price5min == null) {
             this.price5min = BigDecimal.ZERO;
+        }
+        if (this.showDescriptionOnInvoice == null) {
+            this.showDescriptionOnInvoice = true;
+        }
+        if (this.showDurationOnInvoice == null) {
+            this.showDurationOnInvoice = true;
+        }
+        if (this.showCodeOnInvoice == null) {
+            this.showCodeOnInvoice = true;
         }
     }
 }

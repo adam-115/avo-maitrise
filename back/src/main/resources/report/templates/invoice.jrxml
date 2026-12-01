@@ -29,6 +29,9 @@
     <parameter name="cabinetEmail" class="java.lang.String"/>
     <parameter name="clientName" class="java.lang.String"/>
     <parameter name="clientAddress" class="java.lang.String"/>
+    <parameter name="documentTitle" class="java.lang.String"/>
+    <parameter name="ourReference" class="java.lang.String"/>
+    <parameter name="externalReference" class="java.lang.String"/>
     <parameter name="invoiceNumber" class="java.lang.String"/>
     <parameter name="invoiceDate" class="java.lang.String"/>
     <parameter name="subtotal" class="java.lang.String"/>
@@ -69,11 +72,13 @@
             </textField>
 
             <!-- Top Right: Invoice Title -->
-            <staticText>
-                <reportElement style="HeaderTitle" x="350" y="0" width="185" height="40" uuid="e622555d-198b-4ccd-a4a1-c59c53304059"/>
-                <textElement textAlignment="Right" verticalAlignment="Top"/>
-                <text><![CDATA[FACTURE]]></text>
-            </staticText>
+            <textField textAdjust="StretchHeight">
+                <reportElement style="HeaderTitle" x="260" y="0" width="275" height="40" uuid="e622555d-198b-4ccd-a4a1-c59c53304059"/>
+                <textElement textAlignment="Right" verticalAlignment="Top">
+                    <font size="22" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA[($P{documentTitle} != null && !$P{documentTitle}.trim().isEmpty()) ? $P{documentTitle} : "FACTURE"]]></textFieldExpression>
+            </textField>
             
             <!-- Top Right: Invoice Meta -->
             <textField>
@@ -101,6 +106,19 @@
             <textField textAdjust="StretchHeight">
                 <reportElement style="Base" positionType="Float" x="300" y="135" width="235" height="40" forecolor="#555555" uuid="5fa3bb8d-1c39-4d92-bbce-19256950ba3f"/>
                 <textFieldExpression><![CDATA[$P{clientAddress}]]></textFieldExpression>
+            </textField>
+
+            <!-- Références Dossier (N/réf. & V/réf. Assistance Judiciaire) -->
+            <textField textAdjust="StretchHeight">
+                <reportElement style="Base" positionType="Float" x="0" y="160" width="290" height="28" forecolor="#2C3E50" uuid="a8d5f1c2-3b4e-4c9a-9f11-8e2c7d4a6b10">
+                    <printWhenExpression><![CDATA[($P{ourReference} != null && !$P{ourReference}.trim().isEmpty()) || ($P{externalReference} != null && !$P{externalReference}.trim().isEmpty())]]></printWhenExpression>
+                </reportElement>
+                <textElement textAlignment="Left">
+                    <font size="9" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA[(($P{ourReference} != null && !$P{ourReference}.trim().isEmpty()) ? "N/réf. : " + $P{ourReference} : "") +
+(($P{ourReference} != null && !$P{ourReference}.trim().isEmpty() && $P{externalReference} != null && !$P{externalReference}.trim().isEmpty()) ? "\n" : "") +
+(($P{externalReference} != null && !$P{externalReference}.trim().isEmpty()) ? "V/réf. : " + $P{externalReference} : "")]]></textFieldExpression>
             </textField>
             
             <!-- Separator Line -->

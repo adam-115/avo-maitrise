@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="add-invoice-display-options-to-dossier-services" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="invoice_dossier_services" columnName="invoice_title"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="invoice_dossier_services">
+            <column name="invoice_title" type="VARCHAR(255)"/>
+            <column name="invoice_description" type="TEXT"/>
+            <column name="show_description_on_invoice" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_duration_on_invoice" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_code_on_invoice" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add-invoice-display-options-to-time-entries" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="invoice_time_entry" columnName="invoice_title"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="invoice_time_entry">
+            <column name="invoice_title" type="VARCHAR(255)"/>
+            <column name="invoice_description" type="TEXT"/>
+            <column name="show_description_on_invoice" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_duration_on_invoice" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_code_on_invoice" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

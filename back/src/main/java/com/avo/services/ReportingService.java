@@ -313,12 +313,47 @@ public class ReportingService {
 
             String clientName = "Client inconnu";
             String clientAddress = "";
+            String dossierClientName = "";
             if (invoice.getDossier() != null && invoice.getDossier().getClient() != null) {
                 ClientEntity client = invoice.getDossier().getClient();
                 clientAddress = client.getAdresse() != null ? client.getAdresse() : "";
                 clientName = client.getDisplayName() != null ? client.getDisplayName() : "Client";
+                dossierClientName = clientName;
             }
 
+            boolean isThirdPartyRecipient = invoice.getRecipientType() != null
+                    && !"CLIENT".equalsIgnoreCase(invoice.getRecipientType())
+                    && invoice.getRecipientName() != null
+                    && !invoice.getRecipientName().isBlank();
+            if (isThirdPartyRecipient) {
+                clientName = invoice.getRecipientName().trim();
+                clientAddress = invoice.getRecipientAddress() != null ? invoice.getRecipientAddress().trim() : "";
+            }
+
+            String documentTitle = (invoice.getDocumentTitle() != null && !invoice.getDocumentTitle().isBlank())
+                    ? invoice.getDocumentTitle().trim().toUpperCase()
+                    : "FACTURE";
+
+            String ourReference = "";
+            if (invoice.getDossier() != null) {
+                String ref = invoice.getDossier().getReferenceInterne() != null ? invoice.getDossier().getReferenceInterne().trim() : "";
+                String titre = invoice.getDossier().getTitre() != null ? invoice.getDossier().getTitre().trim() : "";
+                if (!titre.isEmpty() && !ref.isEmpty()) {
+                    ourReference = titre + " - " + ref;
+                } else if (!ref.isEmpty()) {
+                    ourReference = ref;
+                } else if (!titre.isEmpty()) {
+                    ourReference = titre;
+                }
+                if (isThirdPartyRecipient && !dossierClientName.isEmpty() && !ourReference.toLowerCase().contains(dossierClientName.toLowerCase())) {
+                    ourReference = ourReference.isEmpty() ? dossierClientName : (ourReference + " (" + dossierClientName + ")");
+                }
+            }
+            String externalReference = invoice.getExternalReference() != null ? invoice.getExternalReference().trim() : "";
+
+            parameters.put("documentTitle", documentTitle);
+            parameters.put("ourReference", ourReference);
+            parameters.put("externalReference", externalReference);
             parameters.put("clientName", clientName);
             parameters.put("clientAddress", clientAddress);
             parameters.put("invoiceNumber", invoice.getNumeroFacture() != null ? invoice.getNumeroFacture() : "BROUILLON");
@@ -337,15 +372,46 @@ public class ReportingService {
             if (invoice.getInvoiceTimeEntries() != null) {
                 for (InvoiceTimeEntry entry : invoice.getInvoiceTimeEntries()) {
                     Map<String, Object> row = new HashMap<>();
-                    String desc = "Prestation";
-                    if (entry.getInvoiceDossierService() != null && entry.getInvoiceDossierService().getInvoiceTypeOfService() != null) {
-                        desc = entry.getInvoiceDossierService().getInvoiceTypeOfService().getCode();
-                        if (entry.getInvoiceDossierService().getInvoiceTypeOfService().getDescription() != null) {
-                            desc += "\n" + entry.getInvoiceDossierService().getInvoiceTypeOfService().getDescription();
+                    boolean showCode = entry.getShowCodeOnInvoice() == null || entry.getShowCodeOnInvoice();
+                    boolean showDesc = entry.getShowDescriptionOnInvoice() == null || entry.getShowDescriptionOnInvoice();
+                    boolean showDuration = entry.getShowDurationOnInvoice() == null || entry.getShowDurationOnInvoice();
+
+                    String typeCode = null;
+                    String typeDesc = null;
+                    String internalInfo = null;
+                    if (entry.getInvoiceDossierService() != null) {
+                        internalInfo = entry.getInvoiceDossierService().getInfo();
+                        if (entry.getInvoiceDossierService().getInvoiceTypeOfService() != null) {
+                            typeCode = entry.getInvoiceDossierService().getInvoiceTypeOfService().getCode();
+                            typeDesc = entry.getInvoiceDossierService().getInvoiceTypeOfService().getDescription();
                         }
                     }
+
+                    String titleText;
+                    if (entry.getInvoiceTitle() != null && !entry.getInvoiceTitle().isBlank()) {
+                        titleText = (showCode && typeCode != null && !typeCode.isBlank())
+                                ? typeCode + " - " + entry.getInvoiceTitle().trim()
+                                : entry.getInvoiceTitle().trim();
+                    } else if (showCode && typeCode != null && !typeCode.isBlank()) {
+                        titleText = (typeDesc != null && !typeDesc.isBlank()) ? typeCode + " - " + typeDesc : typeCode;
+                    } else if (typeDesc != null && !typeDesc.isBlank()) {
+                        titleText = typeDesc;
+                    } else {
+                        titleText = "Prestation";
+                    }
+
+                    String desc = titleText;
+                    if (showDesc) {
+                        String clientDesc = (entry.getInvoiceDescription() != null && !entry.getInvoiceDescription().isBlank())
+                                ? entry.getInvoiceDescription().trim()
+                                : (internalInfo != null && !internalInfo.isBlank() ? internalInfo.trim() : null);
+                        if (clientDesc != null && !clientDesc.equals(titleText)) {
+                            desc += "\n" + clientDesc;
+                        }
+                    }
+
                     row.put("description", desc);
-                    row.put("quantity", entry.getNbrOfMinutes() + " min");
+                    row.put("quantity", showDuration ? (entry.getNbrOfMinutes() + " min") : "—");
 
                     BigDecimal entryTotal = BigDecimal.ZERO;
                     if (Boolean.TRUE.equals(entry.getIsForfait())) {

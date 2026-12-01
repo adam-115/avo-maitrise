@@ -1,11 +1,18 @@
 package com.avo.entities;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Lob;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import lombok.Data;
 
@@ -71,4 +78,15 @@ public class CabinetProfile {
 
     @Column(name = "tva_rate")
     private Double tvaRate = 20.0;
+
+    // Assistance Judiciaire : coordonnées par défaut du Bâtonnier / Ordre des Avocats
+    @Column(name = "batonnier_name", length = 255)
+    private String batonnierName;
+
+    @Column(name = "batonnier_address", length = 500)
+    private String batonnierAddress;
+
+    @OneToMany(mappedBy = "cabinetProfile", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OrderBy("isDefault DESC, label ASC")
+    private List<CabinetBillingRecipient> billingRecipients = new ArrayList<>();
 }

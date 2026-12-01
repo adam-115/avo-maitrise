@@ -66,4 +66,22 @@ public class Invoice {
     @Column(name = "note", length = 500)
     private String note;
 
+    // Destinataire de facturation (Tiers payeur : Bâtonnier / Assistance Judiciaire, Institution, Assurance...)
+    @Column(name = "recipient_type", length = 30)
+    private String recipientType = "CLIENT";
+
+    @Column(name = "recipient_name", length = 500)
+    private String recipientName;
+
+    @Column(name = "recipient_address", length = 1000)
+    private String recipientAddress;
+
+    // Référence externe (ex. V/réf. Barreau / Assistance Judiciaire)
+    @Column(name = "external_reference", length = 255)
+    private String externalReference;
+
+    // Titre personnalisé du document (ex. DEMANDE D'ACOMPTE 1 ; vide = FACTURE)
+    @Column(name = "document_title", length = 120)
+    private String documentTitle;
+
 }

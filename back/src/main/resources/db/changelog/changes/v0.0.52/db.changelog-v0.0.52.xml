@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="add-batonnier-to-cabinet-profile" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="cabinet_profile" columnName="batonnier_name"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="cabinet_profile">
+            <column name="batonnier_name" type="VARCHAR(255)"/>
+            <column name="batonnier_address" type="VARCHAR(500)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add-billing-recipient-and-aj-to-invoice" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="invoice" columnName="recipient_type"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="invoice">
+            <column name="recipient_type" type="VARCHAR(30)" defaultValue="CLIENT"/>
+            <column name="recipient_name" type="VARCHAR(500)"/>
+            <column name="recipient_address" type="VARCHAR(1000)"/>
+            <column name="external_reference" type="VARCHAR(255)"/>
+            <column name="document_title" type="VARCHAR(120)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add-billing-recipient-and-aj-to-invoice-aud" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="invoice_aud"/>
+                <not>
+                    <columnExists tableName="invoice_aud" columnName="recipient_type"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="invoice_aud">
+            <column name="recipient_type" type="VARCHAR(30)"/>
+            <column name="recipient_name" type="VARCHAR(500)"/>
+            <column name="recipient_address" type="VARCHAR(1000)"/>
+            <column name="external_reference" type="VARCHAR(255)"/>
+            <column name="document_title" type="VARCHAR(120)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>
