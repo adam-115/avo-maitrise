@@ -9,6 +9,7 @@ import { GenerateInvoiceDialog } from '../../../../dossier/generate-invoice-dial
 import { InvoiceDossierServiceService } from '../../../../services/invoice-dossier-service.service';
 import { CabinetProfileService } from '../../../../services/cabinet-profile.service';
 import { InstitutionService } from '../../../../services/institution.service';
+import { DossierExpense, DossierExpenseService } from '../../../../services/dossier-expense.service';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
@@ -24,6 +25,7 @@ export class InvoiceEditorComponent implements OnInit {
     invoiceDossierServiceService = inject(InvoiceDossierServiceService);
     cabinetProfileService = inject(CabinetProfileService);
     institutionService = inject(InstitutionService);
+    dossierExpenseService = inject(DossierExpenseService);
     alertService = inject(AlertService);
     location = inject(Location);
 
@@ -50,6 +52,25 @@ export class InvoiceEditorComponent implements OnInit {
     );
 
     timeEntries = signal<any[]>([]);
+    invoiceExpenses = signal<DossierExpense[]>([]);
+    showAddExpensesModal = signal<boolean>(false);
+    availableUnbilledExpenses = signal<Array<DossierExpense & { selected: boolean }>>([]);
+
+    // Dialogue Affichage sur la facture pour les notes de frais
+    editingExpenseDisplayIndex = signal<number | null>(null);
+    applyExpenseDisplayToAll = false;
+    expenseDisplayDraft: {
+        invoiceTitle: string;
+        invoiceDescription: string;
+        showCategoryOnInvoice: boolean;
+        showDescriptionOnInvoice: boolean;
+        showQuantityOnInvoice: boolean;
+        categoryLabel: string;
+        internalDescription: string;
+        vatApplicable: boolean;
+        quantity: number;
+        unitAmount: number;
+    } | null = null;
 
     statusOptions = Object.values(InvoiceStatusEnum);
 
@@ -119,7 +140,16 @@ export class InvoiceEditorComponent implements OnInit {
                         showDescriptionOnInvoice: e.showDescriptionOnInvoice !== false,
                         showDurationOnInvoice: e.showDurationOnInvoice !== false
                     })));
+                } else {
+                    this.timeEntries.set([]);
                 }
+
+                this.invoiceExpenses.set((data.expenses || []).map((e: DossierExpense) => ({
+                    ...e,
+                    showCategoryOnInvoice: e.showCategoryOnInvoice !== false,
+                    showDescriptionOnInvoice: e.showDescriptionOnInvoice !== false,
+                    showQuantityOnInvoice: e.showQuantityOnInvoice !== false
+                })));
             },
             error: (err) => {
                 this.alertService.displayMessage('Erreur', 'Impossible de charger la facture', 'error');
@@ -138,17 +168,165 @@ export class InvoiceEditorComponent implements OnInit {
         return (minutes / 5) * price;
     }
 
-    subtotalAmount = computed(() => {
+    getExpenseTotalHT(exp: DossierExpense): number {
+        return (Number(exp?.quantity) || 0) * (Number(exp?.unitAmount) || 0);
+    }
+
+    prestationsSubtotal = computed(() => {
         return this.timeEntries().reduce((sum, item) => sum + this.getEntryTotalHT(item), 0);
     });
 
+    taxableExpensesSubtotal = computed(() => {
+        return this.invoiceExpenses().reduce((sum, exp) => {
+            if (!exp.vatApplicable) return sum;
+            return sum + this.getExpenseTotalHT(exp);
+        }, 0);
+    });
+
+    disbursementsTotal = computed(() => {
+        return this.invoiceExpenses().reduce((sum, exp) => {
+            if (exp.vatApplicable) return sum;
+            return sum + this.getExpenseTotalHT(exp);
+        }, 0);
+    });
+
+    subtotalAmount = computed(() => {
+        return this.prestationsSubtotal() + this.taxableExpensesSubtotal() + this.disbursementsTotal();
+    });
+
     taxAmount = computed(() => {
-        return this.subtotalAmount() * (this.vatRate() / 100);
+        return (this.prestationsSubtotal() + this.taxableExpensesSubtotal()) * (this.vatRate() / 100);
     });
 
     totalAmount = computed(() => {
         return this.subtotalAmount() + this.taxAmount();
     });
+
+    onExpenseChange() {
+        this.invoiceExpenses.set(this.invoiceExpenses().map(e => ({
+            ...e,
+            totalAmount: Math.round(this.getExpenseTotalHT(e) * 100) / 100
+        })));
+    }
+
+    openAddExpenses() {
+        const dossierId = this.invoice()?.dossier?.id;
+        if (!dossierId) return;
+        this.dossierExpenseService.getUnbilledByDossier(Number(dossierId)).subscribe({
+            next: (list) => {
+                const currentIds = new Set(this.invoiceExpenses().map(e => e.id));
+                const filtered = (list || [])
+                    .filter(e => !currentIds.has(e.id))
+                    .map(e => ({ ...e, selected: true }));
+                this.availableUnbilledExpenses.set(filtered);
+                this.showAddExpensesModal.set(true);
+            },
+            error: () => {
+                this.alertService.displayMessage('Erreur', 'Impossible de charger les notes de frais du dossier', 'error');
+            }
+        });
+    }
+
+    confirmAddExpenses() {
+        const toAdd = this.availableUnbilledExpenses()
+            .filter(e => e.selected)
+            .map(({ selected, ...exp }) => exp);
+        if (toAdd.length > 0) {
+            this.invoiceExpenses.set([...this.invoiceExpenses(), ...toAdd]);
+            this.onExpenseChange();
+        }
+        this.showAddExpensesModal.set(false);
+    }
+
+    removeExpense(index: number) {
+        this.alertService.confirmMessage(
+            'Retirer la note de frais',
+            'Voulez-vous retirer cette note de frais de la facture ? Elle redeviendra "À facturer" dans le dossier.',
+            'warning'
+        ).then(confirmed => {
+            if (confirmed) {
+                const updated = [...this.invoiceExpenses()];
+                updated.splice(index, 1);
+                this.invoiceExpenses.set(updated);
+            }
+        });
+    }
+
+    openExpenseDisplayDialog(index: number) {
+        if (this.invoice()?.status !== 'DRAFT') return;
+        const exp = this.invoiceExpenses()[index];
+        if (!exp) return;
+        this.editingExpenseDisplayIndex.set(index);
+        this.applyExpenseDisplayToAll = false;
+        this.expenseDisplayDraft = {
+            invoiceTitle: exp.invoiceTitle || '',
+            invoiceDescription: exp.invoiceDescription || '',
+            showCategoryOnInvoice: exp.showCategoryOnInvoice !== false,
+            showDescriptionOnInvoice: exp.showDescriptionOnInvoice !== false,
+            showQuantityOnInvoice: exp.showQuantityOnInvoice !== false,
+            categoryLabel: this.dossierExpenseService.getCategoryLabel(exp.category),
+            internalDescription: exp.description || '',
+            vatApplicable: exp.vatApplicable !== false,
+            quantity: Number(exp.quantity) || 1,
+            unitAmount: Number(exp.unitAmount) || 0
+        };
+    }
+
+    closeExpenseDisplayDialog() {
+        this.editingExpenseDisplayIndex.set(null);
+        this.expenseDisplayDraft = null;
+        this.applyExpenseDisplayToAll = false;
+    }
+
+    saveExpenseDisplayDialog() {
+        const idx = this.editingExpenseDisplayIndex();
+        if (idx === null || !this.expenseDisplayDraft) return;
+        const list = [...this.invoiceExpenses()];
+        const target = list[idx];
+        if (target) {
+            target.invoiceTitle = this.expenseDisplayDraft.invoiceTitle.trim() || null;
+            target.invoiceDescription = this.expenseDisplayDraft.invoiceDescription.trim() || null;
+            target.showCategoryOnInvoice = this.expenseDisplayDraft.showCategoryOnInvoice;
+            target.showDescriptionOnInvoice = this.expenseDisplayDraft.showDescriptionOnInvoice;
+            target.showQuantityOnInvoice = this.expenseDisplayDraft.showQuantityOnInvoice;
+
+            if (this.applyExpenseDisplayToAll) {
+                list.forEach(e => {
+                    e.showCategoryOnInvoice = this.expenseDisplayDraft!.showCategoryOnInvoice;
+                    e.showDescriptionOnInvoice = this.expenseDisplayDraft!.showDescriptionOnInvoice;
+                    e.showQuantityOnInvoice = this.expenseDisplayDraft!.showQuantityOnInvoice;
+                });
+            }
+            this.invoiceExpenses.set(list);
+        }
+        this.closeExpenseDisplayDialog();
+    }
+
+    copyExpenseInternalDescToDraft() {
+        if (this.expenseDisplayDraft) {
+            this.expenseDisplayDraft.invoiceDescription = this.expenseDisplayDraft.internalDescription;
+        }
+    }
+
+    get expenseDraftPreviewTitle(): string {
+        if (!this.expenseDisplayDraft) return '';
+        const prefix = this.expenseDisplayDraft.vatApplicable ? '[Frais] ' : '[Débours - 0% TVA] ';
+        const custom = this.expenseDisplayDraft.invoiceTitle.trim();
+        if (custom) {
+            return this.expenseDisplayDraft.showCategoryOnInvoice
+                ? `${prefix}${this.expenseDisplayDraft.categoryLabel} - ${custom}`
+                : custom;
+        }
+        return this.expenseDisplayDraft.showCategoryOnInvoice
+            ? `${prefix}${this.expenseDisplayDraft.categoryLabel}`
+            : (this.expenseDisplayDraft.vatApplicable ? 'Frais' : 'Débours (0% TVA)');
+    }
+
+    get expenseDraftPreviewDescription(): string | null {
+        if (!this.expenseDisplayDraft || !this.expenseDisplayDraft.showDescriptionOnInvoice) return null;
+        const custom = this.expenseDisplayDraft.invoiceDescription.trim();
+        return custom || this.expenseDisplayDraft.internalDescription.trim() || null;
+    }
 
     setEntryBillingMode(entry: any, isForfait: boolean) {
         if (this.invoice()?.status !== 'DRAFT') return;
@@ -418,6 +596,8 @@ export class InvoiceEditorComponent implements OnInit {
                     taxRate: this.vatRate(),
                     totalAmount: this.totalAmount(),
                     invoiceTimeEntries: this.timeEntries(),
+                    expenseIds: this.invoiceExpenses().filter(e => !!e.id).map(e => e.id!),
+                    expenses: this.invoiceExpenses(),
                     recipientType: this.recipientType(),
                     recipientName: isClientRecipient ? null : (this.recipientName().trim() || null),
                     recipientAddress: isClientRecipient ? null : (this.recipientAddress().trim() || null),

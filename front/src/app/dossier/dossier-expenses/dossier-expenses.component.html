@@ -1,0 +1,369 @@
+<div class="space-y-6">
+
+  <!-- Header & Actions -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+        <span class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+          </svg>
+        </span>
+        <span>Notes de frais &amp; Débours du dossier</span>
+      </h2>
+      <p class="text-xs text-slate-500 mt-1">
+        Enregistrez les frais engagés (huissier, déplacement, parking, photocopies…) avec leur justificatif pour les inclure dans la facture et suivre les remboursements avocat.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a [routerLink]="['/home/billing/reimbursements']"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors">
+        <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+        <span>Suivi remboursements</span>
+      </a>
+
+      <button type="button" (click)="openAddModal()"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-all active:scale-95 cursor-pointer">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Ajouter une note de frais</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary KPIs -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total des frais</p>
+      <p class="text-2xl font-black text-slate-900 mt-1">{{ totalAll | number:'1.2-2' }} <span class="text-sm font-bold text-slate-400">{{ currencySymbol }}</span></p>
+    </div>
+    <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-2xs">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">À refacturer au client</p>
+      <p class="text-2xl font-black text-amber-700 mt-1">{{ totalUnbilled | number:'1.2-2' }} <span class="text-sm font-bold text-amber-500">{{ currencySymbol }}</span></p>
+    </div>
+    <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-2xs">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Déjà facturés</p>
+      <p class="text-2xl font-black text-emerald-700 mt-1">{{ totalBilled | number:'1.2-2' }} <span class="text-sm font-bold text-emerald-500">{{ currencySymbol }}</span></p>
+    </div>
+    <div class="bg-white rounded-2xl border border-indigo-200 p-4 shadow-2xs">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">À rembourser aux avocats</p>
+      <p class="text-2xl font-black text-indigo-700 mt-1">{{ totalToReimburse | number:'1.2-2' }} <span class="text-sm font-bold text-indigo-500">{{ currencySymbol }}</span></p>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-slate-50 border-b border-slate-200">
+          <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <th class="px-5 py-3.5">Date</th>
+            <th class="px-5 py-3.5">Catégorie &amp; Détails</th>
+            <th class="px-5 py-3.5">Avancé par</th>
+            <th class="px-5 py-3.5 text-center">Régime TVA</th>
+            <th class="px-5 py-3.5 text-right">Montant</th>
+            <th class="px-5 py-3.5 text-center">Preuve</th>
+            <th class="px-5 py-3.5 text-center">Facturation</th>
+            <th class="px-5 py-3.5 text-center">Remboursement</th>
+            <th class="px-5 py-3.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-xs">
+          @if (isLoading) {
+            <tr>
+              <td colspan="9" class="px-6 py-10 text-center text-slate-500 font-semibold">Chargement des notes de frais...</td>
+            </tr>
+          } @else if (expenses.length === 0) {
+            <tr>
+              <td colspan="9" class="px-6 py-14 text-center text-slate-500">
+                <p class="text-sm font-bold text-slate-700">Aucune note de frais enregistrée pour ce dossier</p>
+                <p class="text-xs text-slate-400 mt-1">Cliquez sur « Ajouter une note de frais » pour saisir un frais (huissier, parking, déplacement, photocopies…) avec sa preuve.</p>
+              </td>
+            </tr>
+          } @else {
+            @for (exp of expenses; track exp.id) {
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="px-5 py-3.5 whitespace-nowrap font-medium text-slate-600">
+                  {{ exp.expenseDate | date:'dd/MM/yyyy' }}
+                </td>
+                <td class="px-5 py-3.5">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 mb-1">
+                    {{ getCategoryLabel(exp.category) }}
+                  </span>
+                  <p class="font-semibold text-slate-900">{{ exp.description }}</p>
+                  @if (exp.quantity !== 1) {
+                    <p class="text-[11px] text-slate-400">{{ exp.quantity }} × {{ exp.unitAmount | number:'1.2-2' }} {{ currencySymbol }}</p>
+                  }
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  @if (exp.paidByType === 'CABINET') {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                      Cabinet
+                    </span>
+                  } @else {
+                    <span class="font-semibold text-slate-800">{{ exp.paidByUserName || 'Avocat' }}</span>
+                  }
+                </td>
+                <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                  @if (exp.vatApplicable) {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      Frais (TVA)
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                      Débours (0%)
+                    </span>
+                  }
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap font-black text-slate-900">
+                  {{ exp.totalAmount | number:'1.2-2' }} {{ currencySymbol }}
+                </td>
+                <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                  @if (exp.hasReceipt) {
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" (click)="previewReceipt(exp)" title="Aperçu du justificatif"
+                        class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] cursor-pointer">
+                        Voir
+                      </button>
+                      <button type="button" (click)="downloadReceipt(exp)" title="Télécharger"
+                        class="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="text-slate-400 italic text-[11px]">Aucune</span>
+                  }
+                </td>
+                <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                  @if (!exp.billable) {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">
+                      Non refacturable
+                    </span>
+                  } @else if (exp.invoiceId) {
+                    <a [routerLink]="['/home/billing/preview', exp.invoiceId]"
+                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:underline">
+                      {{ exp.invoiceNumber || ('Facture #' + exp.invoiceId) }}
+                    </a>
+                  } @else {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                      À facturer
+                    </span>
+                  }
+                </td>
+                <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                  @if (exp.paidByType === 'CABINET' || exp.reimbursementStatus === 'NOT_APPLICABLE') {
+                    <span class="text-slate-400 text-[11px]">—</span>
+                  } @else if (exp.reimbursementStatus === 'REIMBURSED') {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      Remboursé
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                      À rembourser
+                    </span>
+                  }
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button type="button" (click)="openEditModal(exp)" [disabled]="!!exp.invoiceId"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 cursor-pointer">
+                      Modifier
+                    </button>
+                    <button type="button" (click)="deleteExpense(exp)" [disabled]="!!exp.invoiceId"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 disabled:opacity-40 cursor-pointer">
+                      Supprimer
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Modal -->
+@if (showModal) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">
+          {{ isEditMode ? 'Modifier la note de frais' : 'Nouvelle note de frais' }}
+        </h3>
+        <button type="button" (click)="closeModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Date de la dépense *</label>
+            <input type="date" [(ngModel)]="form.expenseDate"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:border-indigo-500 outline-none">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Catégorie *</label>
+            <select [(ngModel)]="form.category" (ngModelChange)="onCategoryChange($event)"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:border-indigo-500 outline-none bg-white">
+              @for (cat of categories; track cat.code) {
+                <option [value]="cat.code">{{ cat.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Description / Détails *</label>
+          <input type="text" [(ngModel)]="form.description" placeholder="Ex. Signification huissier, Parking tribunal, 45 photocopies..."
+            class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:border-indigo-500 outline-none">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Quantité</label>
+            <input type="number" min="0.01" step="1" [(ngModel)]="form.quantity"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:border-indigo-500 outline-none">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Montant unitaire ({{ currencySymbol }}) *</label>
+            <input type="number" min="0" step="0.01" [(ngModel)]="form.unitAmount"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:border-indigo-500 outline-none">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Total</label>
+            <div class="px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl font-black text-slate-900">
+              {{ computedFormTotal | number:'1.2-2' }} {{ currencySymbol }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Régime TVA & Refacturation -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block font-bold text-slate-700 mb-2">Régime TVA</label>
+            <div class="flex flex-col gap-1.5">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="vatMode" [value]="true" [(ngModel)]="form.vatApplicable">
+                <span class="font-medium text-slate-700">Frais refacturés (soumis à TVA)</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="vatMode" [value]="false" [(ngModel)]="form.vatApplicable">
+                <span class="font-medium text-slate-700">Débours pur (0 % TVA — huissier, greffe)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+            <label class="inline-flex items-center gap-2 cursor-pointer font-bold text-slate-700">
+              <input type="checkbox" [(ngModel)]="form.billable" class="rounded">
+              <span>Refacturable au client</span>
+            </label>
+            <p class="text-[11px] text-slate-500 mt-1">
+              Si coché, ce frais pourra être sélectionné lors de la création de la facture du dossier.
+            </p>
+          </div>
+        </div>
+
+        <!-- Avancé par -->
+        <div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200/80 space-y-3">
+          <label class="block font-bold text-indigo-900">Qui a avancé ce frais ?</label>
+          <div class="flex items-center gap-4">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="paidByType" value="LAWYER" [(ngModel)]="form.paidByType">
+              <span class="font-semibold text-slate-800">Un avocat (à rembourser)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="paidByType" value="CABINET" [(ngModel)]="form.paidByType">
+              <span class="font-semibold text-slate-800">Le cabinet directement</span>
+            </label>
+          </div>
+
+          @if (form.paidByType === 'LAWYER') {
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Avocat concerné</label>
+              <select [(ngModel)]="form.paidByUserId" (ngModelChange)="onPaidByUserChange($event)"
+                class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white focus:border-indigo-500 outline-none">
+                <option [ngValue]="null">-- Sélectionner un avocat --</option>
+                @for (u of users; track u.id) {
+                  <option [value]="u.id">{{ getUserDisplayName(u) }}</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+
+        <!-- Upload Preuve / Justificatif -->
+        <div class="p-3.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70">
+          <label class="block font-bold text-slate-700 mb-1.5">Preuve / Justificatif (PDF, image)</label>
+          <input type="file" accept=".pdf,image/*" (change)="onFileSelected($event)"
+            class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+          @if (pendingReceiptFile) {
+            <p class="text-[11px] font-semibold text-emerald-700 mt-1.5">Fichier sélectionné : {{ pendingReceiptFile.name }}</p>
+          } @else if (existingReceiptFileName) {
+            <p class="text-[11px] font-semibold text-indigo-700 mt-1.5">Justificatif actuel : {{ existingReceiptFileName }}</p>
+          }
+        </div>
+
+        <!-- Accordéon : Affichage sur la facture client -->
+        <div class="rounded-xl border border-slate-200 overflow-hidden">
+          <button type="button" (click)="showInvoiceDisplaySection = !showInvoiceDisplaySection"
+            class="w-full px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+            <span>Affichage sur la facture client (optionnel)</span>
+            <span>{{ showInvoiceDisplaySection ? '▲' : '▼' }}</span>
+          </button>
+
+          @if (showInvoiceDisplaySection) {
+            <div class="p-3.5 space-y-3 bg-white border-t border-slate-200">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Titre personnalisé sur la facture</label>
+                <input type="text" [(ngModel)]="form.invoiceTitle" maxlength="255"
+                  placeholder="Laisser vide pour utiliser la catégorie par défaut"
+                  class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-indigo-500">
+              </div>
+              <div class="flex flex-wrap gap-4">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
+                  <input type="checkbox" [(ngModel)]="form.showCategoryOnInvoice" class="rounded">
+                  <span>Afficher la catégorie</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
+                  <input type="checkbox" [(ngModel)]="form.showDescriptionOnInvoice" class="rounded">
+                  <span>Afficher la description</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
+                  <input type="checkbox" [(ngModel)]="form.showQuantityOnInvoice" class="rounded">
+                  <span>Afficher la quantité / prix unit.</span>
+                </label>
+              </div>
+              @if (form.showDescriptionOnInvoice) {
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Description affichée au client</label>
+                  <textarea [(ngModel)]="form.invoiceDescription" rows="2"
+                    placeholder="Laisser vide pour reprendre la description interne"
+                    class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-indigo-500"></textarea>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-200 flex justify-end gap-2.5 bg-slate-50/70">
+        <button type="button" (click)="closeModal()"
+          class="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer">
+          Annuler
+        </button>
+        <button type="button" (click)="saveExpense()" [disabled]="isSaving"
+          class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 shadow-sm cursor-pointer">
+          {{ isSaving ? 'Enregistrement...' : (isEditMode ? 'Mettre à jour' : 'Enregistrer') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

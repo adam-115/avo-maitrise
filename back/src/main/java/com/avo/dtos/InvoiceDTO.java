@@ -67,4 +67,16 @@ public class InvoiceDTO {
 
     @Size(max = 120)
     private String documentTitle;
+
+    @Size(max = 30)
+    private String invoiceType;
+
+    private Long parentInvoiceId;
+
+    @Size(max = 500)
+    private String creditNoteReason;
+
+    // Notes de frais / Débours liés à la facture
+    private List<Long> expenseIds;
+    private List<DossierExpenseDTO> expenses;
 }

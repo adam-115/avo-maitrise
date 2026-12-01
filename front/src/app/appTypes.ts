@@ -799,6 +799,11 @@ export interface InvoiceEntity {
   recipientAddress?: string | null;
   externalReference?: string | null;
   documentTitle?: string | null;
+  invoiceType?: 'FACTURE' | 'CREDIT_NOTE' | string;
+  parentInvoiceId?: number | null;
+  creditNoteReason?: string | null;
+  expenseIds?: number[];
+  expenses?: any[];
 }
 
 export interface InvoiceTimeEntry {

@@ -45,4 +45,12 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, Queryds
     java.math.BigDecimal sumBilledAmountHTByStatusesWithDates(@org.springframework.data.repository.query.Param("statuses") java.util.List<com.avo.entities.InvoiceStatusEnum> statuses,
                                                             @org.springframework.data.repository.query.Param("startDate") LocalDate startDate,
                                                             @org.springframework.data.repository.query.Param("endDate") LocalDate endDate);
+
+    @org.springframework.data.jpa.repository.Query("SELECT i FROM Invoice i LEFT JOIN FETCH i.dossier d WHERE i.status IN :statuses " +
+           "AND (:startDate IS NULL OR i.issueDate >= :startDate) " +
+           "AND (:endDate IS NULL OR i.issueDate <= :endDate) " +
+           "ORDER BY i.issueDate DESC, i.id DESC")
+    java.util.List<Invoice> findForVatSummary(@org.springframework.data.repository.query.Param("statuses") java.util.List<com.avo.entities.InvoiceStatusEnum> statuses,
+                                              @org.springframework.data.repository.query.Param("startDate") LocalDate startDate,
+                                              @org.springframework.data.repository.query.Param("endDate") LocalDate endDate);
 }

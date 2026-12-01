@@ -10,6 +10,7 @@ import { DossierService } from '../../../../services/dossier.service';
 import { ClientService } from '../../../../services/client-service';
 import { InvoiceDossierServiceService } from '../../../../services/invoice-dossier-service.service';
 import { CabinetProfileService } from '../../../../services/cabinet-profile.service';
+import { DossierExpense, DossierExpenseService } from '../../../../services/dossier-expense.service';
 
 import { ClientSelectionDialog } from '../../../../dossier/client-selection-dialog/client-selection-dialog';
 import { DossierSelectionDialog } from '../../../../dossier/dossier-selection-dialog/dossier-selection-dialog';
@@ -31,6 +32,7 @@ export class InvoiceFrmComponent implements OnInit {
     clientService = inject(ClientService);
     invoiceDossierServiceService = inject(InvoiceDossierServiceService);
     cabinetProfileService = inject(CabinetProfileService);
+    dossierExpenseService = inject(DossierExpenseService);
 
     showClientDialog = signal<boolean>(false);
     showDossierDialog = signal<boolean>(false);
@@ -45,8 +47,9 @@ export class InvoiceFrmComponent implements OnInit {
 
     clientDossiers = signal<Dossier[]>([]);
     
-    // Time entries
+    // Time entries & Expenses
     unbilledEntries = signal<any[]>([]);
+    unbilledExpenses = signal<Array<DossierExpense & { selected: boolean }>>([]);
     vatRate = signal<number>(20);
 
     ngOnInit(): void {
@@ -86,6 +89,7 @@ export class InvoiceFrmComponent implements OnInit {
                     this.loadClientDossiers(clientId);
                 }
                 this.loadUnbilledPrestations(dossier.id);
+                this.loadUnbilledExpenses(dossier.id);
             },
             error: (err: any) => {
                 console.error("Erreur lors de la présélection du dossier", err);
@@ -93,7 +97,7 @@ export class InvoiceFrmComponent implements OnInit {
         });
     }
 
-    subtotalAmount = computed(() => {
+    prestationsSubtotal = computed(() => {
         return this.unbilledEntries().reduce((sum, item) => {
             if (item.selected === false) return sum;
             const minutes = item.nbrOfMinutes || 0;
@@ -102,8 +106,26 @@ export class InvoiceFrmComponent implements OnInit {
         }, 0);
     });
 
+    taxableExpensesSubtotal = computed(() => {
+        return this.unbilledExpenses().reduce((sum, exp) => {
+            if (!exp.selected || !exp.vatApplicable) return sum;
+            return sum + (Number(exp.totalAmount) || 0);
+        }, 0);
+    });
+
+    disbursementsTotal = computed(() => {
+        return this.unbilledExpenses().reduce((sum, exp) => {
+            if (!exp.selected || exp.vatApplicable) return sum;
+            return sum + (Number(exp.totalAmount) || 0);
+        }, 0);
+    });
+
+    subtotalAmount = computed(() => {
+        return this.prestationsSubtotal() + this.taxableExpensesSubtotal() + this.disbursementsTotal();
+    });
+
     taxAmount = computed(() => {
-        return this.subtotalAmount() * (this.vatRate() / 100);
+        return (this.prestationsSubtotal() + this.taxableExpensesSubtotal()) * (this.vatRate() / 100);
     });
 
     totalAmount = computed(() => {
@@ -131,6 +153,7 @@ export class InvoiceFrmComponent implements OnInit {
         this.selectedDossierName.set(null);
         this.selectedDossierData.set(null);
         this.unbilledEntries.set([]);
+        this.unbilledExpenses.set([]);
         
         this.loadClientDossiers(clientId);
     }
@@ -180,7 +203,26 @@ export class InvoiceFrmComponent implements OnInit {
             this.selectedDossierData.set(dossier);
             this.selectedDossierName.set(dossier.titre || dossier.referenceInterne || `Dossier #${dossier.id}`);
             this.loadUnbilledPrestations(dossierId);
+            this.loadUnbilledExpenses(dossierId);
         }
+    }
+
+    loadUnbilledExpenses(dossierId: string | number) {
+        this.dossierExpenseService.getUnbilledByDossier(Number(dossierId)).subscribe({
+            next: (list) => {
+                this.unbilledExpenses.set((list || []).map(e => ({ ...e, selected: true })));
+            },
+            error: (err) => {
+                console.error('Failed to load unbilled expenses', err);
+                this.unbilledExpenses.set([]);
+            }
+        });
+    }
+
+    toggleExpenseSelection(index: number) {
+        const list = [...this.unbilledExpenses()];
+        list[index] = { ...list[index], selected: !list[index].selected };
+        this.unbilledExpenses.set(list);
     }
 
     // Prestations
@@ -227,8 +269,9 @@ export class InvoiceFrmComponent implements OnInit {
         }
 
         const entriesToBill = this.unbilledEntries().filter((e: any) => e.selected !== false);
-        if (entriesToBill.length === 0) {
-            this.alertService.displayMessage('Erreur', 'Veuillez sélectionner au moins une prestation à facturer', 'error');
+        const expensesToBill = this.unbilledExpenses().filter(e => e.selected && e.id);
+        if (entriesToBill.length === 0 && expensesToBill.length === 0) {
+            this.alertService.displayMessage('Erreur', 'Veuillez sélectionner au moins une prestation ou une note de frais à facturer', 'error');
             return;
         }
 
@@ -240,6 +283,7 @@ export class InvoiceFrmComponent implements OnInit {
             subtotalAmount: this.subtotalAmount(),
             taxRate: this.vatRate(),
             totalAmount: this.totalAmount(),
+            expenseIds: expensesToBill.map(e => e.id!),
             invoiceTimeEntries: entriesToBill.map((e: any) => {
                 // Remove the UI specific 'selected' property
                 const { selected, ...entryData } = e;

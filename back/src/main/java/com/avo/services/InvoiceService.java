@@ -26,14 +26,20 @@ public class InvoiceService {
     private final InvoiceMapper mapper;
     private final InvoiceTimeEntryService timeEntryService;
     private final InvoiceDossierServiceService dossierServiceService;
+    private final com.avo.repositories.DossierExpenseRepository dossierExpenseRepository;
+    private final com.avo.mappers.DossierExpenseMapper dossierExpenseMapper;
 
     public InvoiceService(InvoiceRepository repository, InvoiceMapper mapper, 
                           InvoiceTimeEntryService timeEntryService, 
-                          InvoiceDossierServiceService dossierServiceService) {
+                          InvoiceDossierServiceService dossierServiceService,
+                          com.avo.repositories.DossierExpenseRepository dossierExpenseRepository,
+                          com.avo.mappers.DossierExpenseMapper dossierExpenseMapper) {
         this.repository = repository;
         this.mapper = mapper;
         this.timeEntryService = timeEntryService;
         this.dossierServiceService = dossierServiceService;
+        this.dossierExpenseRepository = dossierExpenseRepository;
+        this.dossierExpenseMapper = dossierExpenseMapper;
     }
 
     public Page<InvoiceDTO> findAll(Pageable pageable) {
@@ -45,7 +51,82 @@ public class InvoiceService {
     }
 
     public InvoiceDTO findById(Long id) {
-        return repository.findById(id).map(mapper::toDto).orElse(null);
+        return repository.findById(id).map(inv -> populateExpenses(mapper.toDto(inv))).orElse(null);
+    }
+
+    private InvoiceDTO populateExpenses(InvoiceDTO dto) {
+        if (dto == null || dto.getId() == null) return dto;
+        List<com.avo.entities.DossierExpense> expenses = dossierExpenseRepository.findByInvoiceIdOrderByExpenseDateAscIdAsc(dto.getId());
+        dto.setExpenses(expenses.stream().map(dossierExpenseMapper::toDto).collect(java.util.stream.Collectors.toList()));
+        dto.setExpenseIds(expenses.stream().map(com.avo.entities.DossierExpense::getId).collect(java.util.stream.Collectors.toList()));
+        return dto;
+    }
+
+    private void syncInvoiceExpenses(Invoice savedInvoice, List<Long> requestedExpenseIds,
+                                     List<com.avo.dtos.DossierExpenseDTO> updatedExpenses,
+                                     boolean isDraft, InvoiceDossierServiceStatusEnum targetStatus) {
+        List<com.avo.entities.DossierExpense> currentExpenses = dossierExpenseRepository.findByInvoiceIdOrderByExpenseDateAscIdAsc(savedInvoice.getId());
+        if (isDraft && requestedExpenseIds != null) {
+            java.util.Map<Long, com.avo.dtos.DossierExpenseDTO> editsById = new java.util.HashMap<>();
+            if (updatedExpenses != null) {
+                for (com.avo.dtos.DossierExpenseDTO ed : updatedExpenses) {
+                    if (ed.getId() != null) {
+                        editsById.put(ed.getId(), ed);
+                    }
+                }
+            }
+            for (com.avo.entities.DossierExpense existing : currentExpenses) {
+                if (!requestedExpenseIds.contains(existing.getId())) {
+                    existing.setInvoice(null);
+                    existing.setStatus(InvoiceDossierServiceStatusEnum.A_FACTURE);
+                    dossierExpenseRepository.save(existing);
+                }
+            }
+            if (!requestedExpenseIds.isEmpty()) {
+                List<com.avo.entities.DossierExpense> toAttach = dossierExpenseRepository.findAllById(requestedExpenseIds);
+                for (com.avo.entities.DossierExpense exp : toAttach) {
+                    com.avo.dtos.DossierExpenseDTO edit = editsById.get(exp.getId());
+                    if (edit != null) {
+                        if (edit.getDescription() != null && !edit.getDescription().isBlank()) {
+                            exp.setDescription(edit.getDescription().trim());
+                        }
+                        if (edit.getQuantity() != null) {
+                            exp.setQuantity(edit.getQuantity());
+                        }
+                        if (edit.getUnitAmount() != null) {
+                            exp.setUnitAmount(edit.getUnitAmount());
+                        }
+                        if (edit.getVatApplicable() != null) {
+                            exp.setVatApplicable(edit.getVatApplicable());
+                        }
+                        exp.setInvoiceTitle(edit.getInvoiceTitle() != null && !edit.getInvoiceTitle().isBlank() ? edit.getInvoiceTitle().trim() : null);
+                        exp.setInvoiceDescription(edit.getInvoiceDescription() != null && !edit.getInvoiceDescription().isBlank() ? edit.getInvoiceDescription().trim() : null);
+                        if (edit.getShowCategoryOnInvoice() != null) {
+                            exp.setShowCategoryOnInvoice(edit.getShowCategoryOnInvoice());
+                        }
+                        if (edit.getShowDescriptionOnInvoice() != null) {
+                            exp.setShowDescriptionOnInvoice(edit.getShowDescriptionOnInvoice());
+                        }
+                        if (edit.getShowQuantityOnInvoice() != null) {
+                            exp.setShowQuantityOnInvoice(edit.getShowQuantityOnInvoice());
+                        }
+                    }
+                    exp.setInvoice(savedInvoice);
+                    exp.setStatus(targetStatus);
+                    dossierExpenseRepository.save(exp);
+                }
+            }
+        } else {
+            for (com.avo.entities.DossierExpense existing : currentExpenses) {
+                if (InvoiceStatusEnum.CANCELLED.equals(savedInvoice.getStatus())) {
+                    existing.setInvoice(null);
+                    existing.setStatus(InvoiceDossierServiceStatusEnum.A_FACTURE);
+                } else {
+                    existing.setStatus(targetStatus);
+                }
+                dossierExpenseRepository.save(existing);
+            }
+        }
     }
 
     public InvoiceDTO create(InvoiceDTO dto) {
@@ -74,8 +155,12 @@ public class InvoiceService {
                 timeEntryService.saveEntity(entry);
             }
         }
+
+        if (dto.getExpenseIds() != null && !dto.getExpenseIds().isEmpty()) {
+            syncInvoiceExpenses(savedInvoice, dto.getExpenseIds(), dto.getExpenses(), true, InvoiceDossierServiceStatusEnum.EN_COURS_DE_FACTURATION);
+        }
         
-        return mapper.toDto(savedInvoice);
+        return populateExpenses(mapper.toDto(savedInvoice));
     }
 
     public InvoiceDTO update(InvoiceDTO dto) {
@@ -150,13 +235,105 @@ public class InvoiceService {
                 }
             }
         }
+
+        syncInvoiceExpenses(savedInvoice, dto.getExpenseIds(), dto.getExpenses(), isDraft, targetPrestationStatus);
         
-        return mapper.toDto(savedInvoice);
+        return populateExpenses(mapper.toDto(savedInvoice));
+    }
+
+    public InvoiceDTO createCreditNote(Long parentInvoiceId, String reason) {
+        Invoice parent = repository.findById(parentInvoiceId)
+                .orElseThrow(() -> new RuntimeException("Facture d'origine introuvable : " + parentInvoiceId));
+
+        if ("CREDIT_NOTE".equalsIgnoreCase(parent.getInvoiceType())) {
+            throw new IllegalArgumentException("Impossible de créer une note de crédit sur une note de crédit.");
+        }
+        if (InvoiceStatusEnum.DRAFT.equals(parent.getStatus())) {
+            throw new IllegalArgumentException("Une facture en brouillon peut être modifiée directement sans note de crédit.");
+        }
+
+        Invoice creditNote = new Invoice();
+        creditNote.setInvoiceType("CREDIT_NOTE");
+        creditNote.setParentInvoiceId(parent.getId());
+        creditNote.setCreditNoteReason(reason != null ? reason.trim() : null);
+        creditNote.setDocumentTitle("NOTE DE CRÉDIT");
+        creditNote.setStatus(InvoiceStatusEnum.DRAFT);
+        creditNote.setIssueDate(java.time.LocalDate.now());
+        creditNote.setDueDate(java.time.LocalDate.now());
+        creditNote.setDossier(parent.getDossier());
+        creditNote.setRecipientType(parent.getRecipientType());
+        creditNote.setRecipientName(parent.getRecipientName());
+        creditNote.setRecipientAddress(parent.getRecipientAddress());
+        creditNote.setExternalReference(parent.getExternalReference());
+        creditNote.setTaxRate(parent.getTaxRate());
+        creditNote.setSubtotalAmount(parent.getSubtotalAmount());
+        creditNote.setTotalAmount(parent.getTotalAmount());
+        creditNote.setNote(
+                "Note de crédit relative à la facture N° "
+                + (parent.getNumeroFacture() != null ? parent.getNumeroFacture() : ("#" + parent.getId()))
+                + (reason != null && !reason.isBlank() ? " — Motif : " + reason.trim() : "")
+        );
+
+        String dossierId = (parent.getDossier() != null && parent.getDossier().getId() != null)
+                ? parent.getDossier().getId().toString() : "0";
+        String clientId = (parent.getDossier() != null && parent.getDossier().getClient() != null
+                && parent.getDossier().getClient().getId() != null)
+                ? parent.getDossier().getClient().getId().toString() : "0";
+        String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+        creditNote.setNumeroFacture("NC-" + dossierId + "-" + clientId + "-" + timestamp);
+
+        Invoice savedCreditNote = repository.save(creditNote);
+
+        if (parent.getInvoiceTimeEntries() != null) {
+            List<InvoiceTimeEntry> copiedEntries = new java.util.ArrayList<>();
+            for (InvoiceTimeEntry src : parent.getInvoiceTimeEntries()) {
+                InvoiceTimeEntry copy = new InvoiceTimeEntry();
+                copy.setInvoice(savedCreditNote);
+                // Ne pas réutiliser la FK @OneToOne invoiceDossierService pour éviter une violation d'unicité
+                copy.setInvoiceDossierService(null);
+                copy.setNbrOfMinutes(src.getNbrOfMinutes());
+                copy.setPrice5min(src.getPrice5min());
+                copy.setIsForfait(src.getIsForfait());
+                copy.setForfaitAmount(src.getForfaitAmount());
+
+                String snapTitle = src.getInvoiceTitle();
+                if ((snapTitle == null || snapTitle.isBlank()) && src.getInvoiceDossierService() != null
+                        && src.getInvoiceDossierService().getInvoiceTypeOfService() != null) {
+                    String code = src.getInvoiceDossierService().getInvoiceTypeOfService().getCode();
+                    String desc = src.getInvoiceDossierService().getInvoiceTypeOfService().getDescription();
+                    boolean showCode = src.getShowCodeOnInvoice() == null || src.getShowCodeOnInvoice();
+                    snapTitle = (showCode && code != null && !code.isBlank())
+                            ? (desc != null && !desc.isBlank() ? code + " - " + desc : code)
+                            : (desc != null ? desc : "Prestation");
+                }
+                copy.setInvoiceTitle(snapTitle != null ? snapTitle : "Prestation");
+
+                String snapDesc = src.getInvoiceDescription();
+                if ((snapDesc == null || snapDesc.isBlank()) && src.getInvoiceDossierService() != null) {
+                    snapDesc = src.getInvoiceDossierService().getInfo();
+                }
+                copy.setInvoiceDescription(snapDesc);
+                copy.setShowCodeOnInvoice(false);
+                copy.setShowDescriptionOnInvoice(src.getShowDescriptionOnInvoice() == null || src.getShowDescriptionOnInvoice());
+                copy.setShowDurationOnInvoice(src.getShowDurationOnInvoice() == null || src.getShowDurationOnInvoice());
+
+                copiedEntries.add(timeEntryService.saveEntity(copy));
+            }
+            savedCreditNote.setInvoiceTimeEntries(copiedEntries);
+        }
+
+        return mapper.toDto(savedCreditNote);
     }
 
     public void delete(Long id) {
         Invoice invoice = repository.findById(id).orElse(null);
         if (invoice != null) {
+            List<com.avo.entities.DossierExpense> linkedExpenses = dossierExpenseRepository.findByInvoiceIdOrderByExpenseDateAscIdAsc(id);
+            for (com.avo.entities.DossierExpense exp : linkedExpenses) {
+                exp.setInvoice(null);
+                exp.setStatus(InvoiceDossierServiceStatusEnum.A_FACTURE);
+                dossierExpenseRepository.save(exp);
+            }
             if (invoice.getInvoiceTimeEntries() != null) {
                 for (InvoiceTimeEntry entry : invoice.getInvoiceTimeEntries()) {
                     if (entry.getInvoiceDossierService() != null) {

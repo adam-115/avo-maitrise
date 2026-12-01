@@ -1,15 +1,17 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { InvoiceService } from '../../services/invoice.service';
 import { CabinetProfileService } from '../../../../services/cabinet-profile.service';
+import { AlertService } from '../../../../services/alert-service';
 import { InvoiceEntity, CabinetProfile } from '../../../../appTypes';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-invoice-preview',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterModule, TranslatePipe],
   templateUrl: './invoice-preview.component.html',
   styleUrl: './invoice-preview.component.css'
 })
@@ -19,12 +21,16 @@ export class InvoicePreviewComponent implements OnInit {
   location = inject(Location);
   invoiceService = inject(InvoiceService);
   cabinetProfileService = inject(CabinetProfileService);
+  alertService = inject(AlertService);
 
   invoice = signal<InvoiceEntity | null>(null);
   cabinetProfile = signal<CabinetProfile | null>(null);
   isLoading = signal<boolean>(true);
   isDownloadingPdf = signal<boolean>(false);
   isPrintingPdf = signal<boolean>(false);
+  isCreatingCreditNote = signal<boolean>(false);
+  showCreditNoteModal = signal<boolean>(false);
+  creditNoteReason = '';
   copiedIban = signal<boolean>(false);
 
   // Derived VAT Rate
@@ -239,6 +245,46 @@ export class InvoicePreviewComponent implements OnInit {
     return 'Tiers payeur';
   }
 
+  get isCreditNote(): boolean {
+    return this.invoice()?.invoiceType === 'CREDIT_NOTE';
+  }
+
+  get canCreateCreditNote(): boolean {
+    const inv = this.invoice();
+    return !!(inv?.id && !this.isCreditNote && inv.status !== 'DRAFT');
+  }
+
+  openCreditNoteModal(): void {
+    this.creditNoteReason = '';
+    this.showCreditNoteModal.set(true);
+  }
+
+  closeCreditNoteModal(): void {
+    this.showCreditNoteModal.set(false);
+  }
+
+  confirmCreateCreditNote(): void {
+    const inv = this.invoice();
+    if (!inv?.id || this.isCreatingCreditNote()) return;
+
+    this.isCreatingCreditNote.set(true);
+    this.invoiceService.createCreditNote(inv.id, this.creditNoteReason).subscribe({
+      next: (creditNote) => {
+        this.isCreatingCreditNote.set(false);
+        this.showCreditNoteModal.set(false);
+        this.alertService.success('Note de crédit brouillon créée — vous pouvez l\'ajuster avant émission.');
+        if (creditNote?.id) {
+          this.router.navigate(['/home/billing/editor', creditNote.id]);
+        }
+      },
+      error: (err) => {
+        this.isCreatingCreditNote.set(false);
+        console.error('Erreur création note de crédit', err);
+        this.alertService.displayMessage('Erreur', 'Impossible de générer la note de crédit.', 'error');
+      }
+    });
+  }
+
   getEntryDisplayTitle(entry: any): string {
     const showCode = entry?.showCodeOnInvoice !== false;
     const code = entry?.invoiceDossierService?.invoiceTypeOfService?.code || '';
@@ -259,6 +305,37 @@ export class InvoicePreviewComponent implements OnInit {
     if (customDesc) return customDesc;
     const internalInfo = (entry?.invoiceDossierService?.info || '').trim();
     return internalInfo || null;
+  }
+
+  getExpenseCategoryLabel(code?: string): string {
+    switch ((code || '').toUpperCase()) {
+      case 'HUISSIER': return 'Huissier de justice';
+      case 'DEPLACEMENT': return 'Déplacement';
+      case 'PARKING': return 'Parking / Péage';
+      case 'PHOTOCOPIE': return 'Photocopies';
+      case 'TIMBRE_GREFFE': return 'Frais de greffe / Timbres';
+      case 'COURRIER': return 'Courrier / Envoi';
+      case 'AUTRE': return 'Autre frais';
+      default: return code || 'Frais';
+    }
+  }
+
+  getExpenseDisplayTitle(exp: any): string {
+    const showCat = exp?.showCategoryOnInvoice !== false;
+    const catLabel = this.getExpenseCategoryLabel(exp?.category);
+    const customTitle = (exp?.invoiceTitle || '').trim();
+    if (customTitle) {
+      return showCat ? `${catLabel} - ${customTitle}` : customTitle;
+    }
+    return showCat ? catLabel : (exp?.vatApplicable === false ? 'Débours (0% TVA)' : 'Frais');
+  }
+
+  getExpenseDisplayDescription(exp: any): string | null {
+    if (exp?.showDescriptionOnInvoice === false) return null;
+    const customDesc = (exp?.invoiceDescription || '').trim();
+    if (customDesc) return customDesc;
+    const internal = (exp?.description || '').trim();
+    return internal || null;
   }
 }
 

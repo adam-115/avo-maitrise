@@ -106,6 +106,27 @@ public class BillingDashboardController {
         return ResponseEntity.ok(billingDashboardService.getUnbilledDossiersSummary(startDate, endDate));
     }
 
+    @GetMapping("/vat-summary")
+    public ResponseEntity<com.avo.dtos.VatSummaryDTO> getVatSummary(
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate,
+            @RequestParam(required = false, defaultValue = "ISSUED") String regime) {
+        return ResponseEntity.ok(billingDashboardService.getVatSummary(startDate, endDate, regime));
+    }
+
+    @GetMapping("/vat-summary/csv")
+    public ResponseEntity<byte[]> exportVatSummaryCsv(
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate,
+            @RequestParam(required = false, defaultValue = "ISSUED") String regime) {
+        byte[] csv = billingDashboardService.exportVatSummaryCsv(startDate, endDate, regime);
+        String filename = "recap-tva-" + (startDate != null ? startDate : "all") + "_" + (endDate != null ? endDate : "now") + ".csv";
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(csv);
+    }
+
     @GetMapping("/debug-statuses")
     public ResponseEntity<java.util.List<String>> debugStatuses(
         @org.springframework.beans.factory.annotation.Autowired com.avo.repositories.InvoiceDossierServiceRepository repo) {

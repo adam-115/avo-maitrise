@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="v0.0.56-dossier-expense-invoice-display" author="avo-maitrise">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="dossier_expense"/>
+            <not>
+                <columnExists tableName="dossier_expense" columnName="invoice_title"/>
+            </not>
+        </preConditions>
+
+        <addColumn tableName="dossier_expense">
+            <column name="invoice_title" type="VARCHAR(255)"/>
+            <column name="invoice_description" type="VARCHAR(2000)"/>
+            <column name="show_category_on_invoice" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_description_on_invoice" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_quantity_on_invoice" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

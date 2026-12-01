@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { BillingDashboardService, UnbilledDossierSummary } from '../../services/billing-dashboard.service';
+import { BillingDashboardService, UnbilledDossierSummary, VatSummary } from '../../services/billing-dashboard.service';
 import { CabinetProfileService } from '../../../../services/cabinet-profile.service';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -77,6 +77,13 @@ export class BillingDashboardComponent implements OnInit {
     startDate = signal<string>('');
     endDate = signal<string>('');
     activePreset = signal<string>('ALL');
+
+    // Récapitulatif TVA collectée
+    vatSummary = signal<VatSummary | null>(null);
+    vatRegime = signal<'ISSUED' | 'PAID'>('ISSUED');
+    isVatLoading = signal<boolean>(false);
+    isExportingCsv = signal<boolean>(false);
+    showVatJournal = signal<boolean>(true);
 
     get isFiltered(): boolean {
         return !!(this.startDate() || this.endDate());
@@ -209,5 +216,62 @@ export class BillingDashboardComponent implements OnInit {
                 this.isLoading.set(false);
             }
         });
+
+        this.loadVatSummary();
+    }
+
+    setVatRegime(regime: 'ISSUED' | 'PAID'): void {
+        if (this.vatRegime() === regime) return;
+        this.vatRegime.set(regime);
+        this.loadVatSummary();
+    }
+
+    loadVatSummary(): void {
+        this.isVatLoading.set(true);
+        const sDate = this.startDate() || undefined;
+        const eDate = this.endDate() || undefined;
+        this.dashboardService.getVatSummary(sDate, eDate, this.vatRegime()).pipe(
+            catchError((err) => {
+                console.error('Error loading VAT summary', err);
+                return of(null);
+            })
+        ).subscribe((summary) => {
+            this.vatSummary.set(summary);
+            this.isVatLoading.set(false);
+        });
+    }
+
+    exportVatCsv(): void {
+        if (this.isExportingCsv()) return;
+        this.isExportingCsv.set(true);
+        const sDate = this.startDate() || undefined;
+        const eDate = this.endDate() || undefined;
+        this.dashboardService.downloadVatSummaryCsv(sDate, eDate, this.vatRegime()).subscribe({
+            next: (blob) => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `recap-tva-${sDate || 'all'}_${eDate || 'now'}.csv`;
+                a.click();
+                window.URL.revokeObjectURL(url);
+                this.isExportingCsv.set(false);
+            },
+            error: (err) => {
+                console.error('Error exporting VAT CSV', err);
+                this.isExportingCsv.set(false);
+            }
+        });
+    }
+
+    getStatusLabel(status: string): string {
+        switch (status) {
+            case 'PAID': return 'Payée';
+            case 'ISSUED': return 'Émise';
+            case 'PARTIALLY_PAID': return 'Partielle';
+            case 'OVERDUE': return 'En retard';
+            case 'DRAFT': return 'Brouillon';
+            case 'CANCELLED': return 'Annulée';
+            default: return status;
+        }
     }
 }

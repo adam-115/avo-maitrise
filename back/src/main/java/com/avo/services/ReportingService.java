@@ -56,6 +56,7 @@ public class ReportingService {
     private final UBORepository uboRepository;
     private final ScreeningMatchRepository screeningMatchRepository;
     private final com.avo.repositories.DiligenceFormResultRepository diligenceFormResultRepository;
+    private final com.avo.repositories.DossierExpenseRepository dossierExpenseRepository;
 
     public ReportingService(
             InvoiceRepository invoiceRepository,
@@ -63,13 +64,15 @@ public class ReportingService {
             ClientRepository clientRepository,
             UBORepository uboRepository,
             ScreeningMatchRepository screeningMatchRepository,
-            com.avo.repositories.DiligenceFormResultRepository diligenceFormResultRepository) {
+            com.avo.repositories.DiligenceFormResultRepository diligenceFormResultRepository,
+            com.avo.repositories.DossierExpenseRepository dossierExpenseRepository) {
         this.invoiceRepository = invoiceRepository;
         this.cabinetProfileService = cabinetProfileService;
         this.clientRepository = clientRepository;
         this.uboRepository = uboRepository;
         this.screeningMatchRepository = screeningMatchRepository;
         this.diligenceFormResultRepository = diligenceFormResultRepository;
+        this.dossierExpenseRepository = dossierExpenseRepository;
     }
 
     public byte[] generateGlobalAmlReport(String startDateStr, String endDateStr) {
@@ -330,9 +333,12 @@ public class ReportingService {
                 clientAddress = invoice.getRecipientAddress() != null ? invoice.getRecipientAddress().trim() : "";
             }
 
+            boolean isCreditNote = "CREDIT_NOTE".equalsIgnoreCase(invoice.getInvoiceType());
+            String signPrefix = isCreditNote ? "-" : "";
+
             String documentTitle = (invoice.getDocumentTitle() != null && !invoice.getDocumentTitle().isBlank())
                     ? invoice.getDocumentTitle().trim().toUpperCase()
-                    : "FACTURE";
+                    : (isCreditNote ? "NOTE DE CRÉDIT" : "FACTURE");
 
             String ourReference = "";
             if (invoice.getDossier() != null) {
@@ -350,6 +356,13 @@ public class ReportingService {
                 }
             }
             String externalReference = invoice.getExternalReference() != null ? invoice.getExternalReference().trim() : "";
+            if (isCreditNote && invoice.getParentInvoiceId() != null) {
+                String parentRef = invoiceRepository.findById(invoice.getParentInvoiceId())
+                        .map(p -> p.getNumeroFacture() != null ? p.getNumeroFacture() : ("#" + p.getId()))
+                        .orElse("#" + invoice.getParentInvoiceId());
+                String creditMention = "Crédite facture N° " + parentRef;
+                externalReference = externalReference.isEmpty() ? creditMention : (externalReference + " | " + creditMention);
+            }
 
             parameters.put("documentTitle", documentTitle);
             parameters.put("ourReference", ourReference);
@@ -358,14 +371,19 @@ public class ReportingService {
             parameters.put("clientAddress", clientAddress);
             parameters.put("invoiceNumber", invoice.getNumeroFacture() != null ? invoice.getNumeroFacture() : "BROUILLON");
             parameters.put("invoiceDate", invoice.getIssueDate() != null ? invoice.getIssueDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "");
-            parameters.put("subtotal", invoice.getSubtotalAmount() != null ? invoice.getSubtotalAmount().toString() + " €" : "0.00 €");
+            parameters.put("subtotal", invoice.getSubtotalAmount() != null ? signPrefix + invoice.getSubtotalAmount().toString() + " €" : "0.00 €");
             BigDecimal computedTaxAmount = BigDecimal.ZERO;
-            if (invoice.getSubtotalAmount() != null && invoice.getTaxRate() != null) {
+            if (invoice.getTotalAmount() != null && invoice.getSubtotalAmount() != null) {
+                computedTaxAmount = invoice.getTotalAmount().subtract(invoice.getSubtotalAmount()).setScale(2, RoundingMode.HALF_UP);
+                if (computedTaxAmount.compareTo(BigDecimal.ZERO) < 0) {
+                    computedTaxAmount = BigDecimal.ZERO;
+                }
+            } else if (invoice.getSubtotalAmount() != null && invoice.getTaxRate() != null) {
                 computedTaxAmount = invoice.getSubtotalAmount().multiply(invoice.getTaxRate()).divide(new BigDecimal("100"), 2, java.math.RoundingMode.HALF_UP);
             }
-            parameters.put("vat", computedTaxAmount.toString() + " €");
+            parameters.put("vat", signPrefix + computedTaxAmount.toString() + " €");
             parameters.put("vatRate", invoice.getTaxRate() != null ? invoice.getTaxRate().toString() + "%" : "0%");
-            parameters.put("total", invoice.getTotalAmount() != null ? invoice.getTotalAmount().toString() + " €" : "0.00 €");
+            parameters.put("total", invoice.getTotalAmount() != null ? signPrefix + invoice.getTotalAmount().toString() + " €" : "0.00 €");
 
             // Prepare Data Source
             List<Map<String, ?>> dataSourceList = new ArrayList<>();
@@ -427,7 +445,48 @@ public class ReportingService {
                                     .divide(new BigDecimal(5), 2, RoundingMode.HALF_UP);
                         }
                     }
-                    row.put("total", entryTotal.toString() + " €");
+                    row.put("total", signPrefix + entryTotal.toString() + " €");
+                    dataSourceList.add(row);
+                }
+            }
+
+            // Ajouter les notes de frais / débours rattachés à la facture
+            List<com.avo.entities.DossierExpense> invoiceExpenses = dossierExpenseRepository.findByInvoiceIdOrderByExpenseDateAscIdAsc(invoice.getId());
+            if (invoiceExpenses != null && !invoiceExpenses.isEmpty()) {
+                for (com.avo.entities.DossierExpense exp : invoiceExpenses) {
+                    Map<String, Object> row = new HashMap<>();
+                    boolean showCat = exp.getShowCategoryOnInvoice() == null || exp.getShowCategoryOnInvoice();
+                    boolean showDesc = exp.getShowDescriptionOnInvoice() == null || exp.getShowDescriptionOnInvoice();
+                    boolean showQty = exp.getShowQuantityOnInvoice() == null || exp.getShowQuantityOnInvoice();
+
+                    String prefix = Boolean.FALSE.equals(exp.getVatApplicable()) ? "[Débours - 0% TVA] " : "[Frais] ";
+                    String catLabel = formatExpenseCategoryLabel(exp.getCategory());
+                    String customTitle = (exp.getInvoiceTitle() != null && !exp.getInvoiceTitle().isBlank()) ? exp.getInvoiceTitle().trim() : null;
+
+                    String titleText;
+                    if (customTitle != null) {
+                        titleText = showCat ? (prefix + catLabel + " - " + customTitle) : customTitle;
+                    } else {
+                        titleText = showCat ? (prefix + catLabel) : (Boolean.FALSE.equals(exp.getVatApplicable()) ? "Débours (0% TVA)" : "Frais");
+                    }
+
+                    String desc = titleText;
+                    if (showDesc) {
+                        String clientDesc = (exp.getInvoiceDescription() != null && !exp.getInvoiceDescription().isBlank())
+                                ? exp.getInvoiceDescription().trim()
+                                : (exp.getDescription() != null && !exp.getDescription().isBlank() ? exp.getDescription().trim() : null);
+                        if (clientDesc != null && !clientDesc.equals(titleText)) {
+                            desc += "\n" + clientDesc;
+                        }
+                    }
+
+                    row.put("description", desc);
+                    BigDecimal qty = exp.getQuantity() != null ? exp.getQuantity().stripTrailingZeros() : BigDecimal.ONE;
+                    row.put("quantity", showQty ? qty.toPlainString() : "—");
+                    BigDecimal unit = exp.getUnitAmount() != null ? exp.getUnitAmount().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+                    row.put("price", showQty ? (unit.toString() + " €") : "—");
+                    BigDecimal tot = exp.getTotalAmount() != null ? exp.getTotalAmount().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+                    row.put("total", signPrefix + tot.toString() + " €");
                     dataSourceList.add(row);
                 }
             }
@@ -437,6 +496,20 @@ public class ReportingService {
             // Fill and Export
             return JasperFillManager.fillReport(jasperReport, parameters, dataSource);
 
+    }
+
+    private String formatExpenseCategoryLabel(String category) {
+        if (category == null || category.isBlank()) return "Frais";
+        return switch (category.toUpperCase()) {
+            case "HUISSIER" -> "Huissier de justice";
+            case "DEPLACEMENT" -> "Déplacement";
+            case "PARKING" -> "Parking / Péage";
+            case "PHOTOCOPIE" -> "Photocopies";
+            case "TIMBRE_GREFFE" -> "Frais de greffe / Timbres";
+            case "COURRIER" -> "Courrier / Envoi";
+            case "AUTRE" -> "Autre frais";
+            default -> category;
+        };
     }
 
     public byte[] generateGlobalUboAmlReport(String startDateStr, String endDateStr) {

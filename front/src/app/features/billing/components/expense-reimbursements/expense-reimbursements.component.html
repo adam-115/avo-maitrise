@@ -1,0 +1,234 @@
+<div class="p-4 sm:p-6 lg:p-8 bg-slate-50/50 min-h-screen space-y-6">
+
+  <!-- Header -->
+  <div class="rounded-3xl bg-white border-2 border-slate-300 shadow-sm p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-700 mb-2">
+        <a [routerLink]="['/home/billing']" class="hover:underline">Facturation</a>
+        <span class="text-slate-300">/</span>
+        <span class="text-slate-600">Remboursement des notes de frais</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-black text-slate-900">Notes de frais des avocats</h1>
+      <p class="text-sm text-slate-500 mt-1">
+        Suivez les dépenses avancées par chaque avocat sur les dossiers, vérifiez les justificatifs et validez les remboursements.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      @if (selectedIds().size > 0) {
+        <button type="button" (click)="reimburseSelected()"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm cursor-pointer">
+          <span>Marquer {{ selectedIds().size }} sélectionnée(s) remboursée(s)</span>
+        </button>
+      }
+      <a [routerLink]="['/home/billing']"
+        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-white border-2 border-slate-300 hover:bg-slate-50">
+        ← Retour au tableau de bord
+      </a>
+    </div>
+  </div>
+
+  <!-- Filters & Global KPIs -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-8 rounded-2xl bg-white border-2 border-slate-300 p-4 flex flex-wrap items-end gap-3">
+      <div class="min-w-[180px] flex-1">
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Avocat</label>
+        <select [ngModel]="selectedUserId()" (ngModelChange)="selectedUserId.set($event); loadExpenses()"
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold bg-white outline-none focus:border-indigo-500">
+          <option value="ALL">Tous les avocats</option>
+          @for (u of users(); track u.id) {
+            <option [value]="u.id">{{ getUserDisplayName(u) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="min-w-[150px]">
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Statut</label>
+        <select [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event); loadExpenses()"
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold bg-white outline-none focus:border-indigo-500">
+          <option value="ALL">Tous</option>
+          <option value="TO_REIMBURSE">À rembourser</option>
+          <option value="REIMBURSED">Remboursées</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Du</label>
+        <input type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event); loadExpenses()"
+          class="px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:border-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Au</label>
+        <input type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event); loadExpenses()"
+          class="px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:border-indigo-500">
+      </div>
+
+      <button type="button" (click)="resetFilters()"
+        class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">
+        Réinitialiser
+      </button>
+    </div>
+
+    <div class="lg:col-span-4 grid grid-cols-2 gap-3">
+      <div class="rounded-2xl bg-rose-50 border-2 border-rose-200 p-4">
+        <p class="text-[11px] font-bold uppercase text-rose-700">À rembourser</p>
+        <p class="text-2xl font-black text-rose-800 mt-1">{{ totalToReimburse() | number:'1.2-2' }} {{ currencySymbol() }}</p>
+      </div>
+      <div class="rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-4">
+        <p class="text-[11px] font-bold uppercase text-emerald-700">Déjà remboursé</p>
+        <p class="text-2xl font-black text-emerald-800 mt-1">{{ totalReimbursed() | number:'1.2-2' }} {{ currencySymbol() }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Synthèse par avocat -->
+  @if (lawyerSummaries().length > 0) {
+    <div>
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Synthèse par avocat</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        @for (s of lawyerSummaries(); track s.userId) {
+          <div class="rounded-2xl bg-white border-2 border-slate-200 p-4 shadow-xs flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-sm font-black text-slate-900">{{ s.userName }}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  {{ s.toReimburseCount }} note(s) en attente · Déjà remboursé : {{ s.reimbursedAmount | number:'1.2-2' }} {{ currencySymbol() }}
+                </p>
+              </div>
+              <span class="text-lg font-black" [ngClass]="s.toReimburseAmount > 0 ? 'text-rose-700' : 'text-emerald-700'">
+                {{ s.toReimburseAmount | number:'1.2-2' }} {{ currencySymbol() }}
+              </span>
+            </div>
+
+            @if (s.toReimburseIds.length > 0) {
+              <button type="button" (click)="reimburseLawyerAll(s)"
+                class="w-full py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer">
+                Tout marquer remboursé ({{ s.toReimburseIds.length }})
+              </button>
+            } @else {
+              <div class="w-full py-1.5 text-center rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Soldé
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Table détaillée -->
+  <div class="rounded-2xl bg-white border-2 border-slate-300 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-slate-50 border-b border-slate-200">
+          <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <th class="px-4 py-3.5 w-10 text-center"></th>
+            <th class="px-4 py-3.5">Date</th>
+            <th class="px-4 py-3.5">Avocat</th>
+            <th class="px-4 py-3.5">Dossier</th>
+            <th class="px-4 py-3.5">Catégorie &amp; Détails</th>
+            <th class="px-4 py-3.5 text-right">Montant</th>
+            <th class="px-4 py-3.5 text-center">Preuve</th>
+            <th class="px-4 py-3.5 text-center">Facturation</th>
+            <th class="px-4 py-3.5 text-center">Remboursement</th>
+            <th class="px-4 py-3.5 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-xs">
+          @if (isLoading()) {
+            <tr>
+              <td colspan="10" class="px-6 py-10 text-center text-slate-500 font-semibold">Chargement...</td>
+            </tr>
+          } @else if (expenses().length === 0) {
+            <tr>
+              <td colspan="10" class="px-6 py-14 text-center text-slate-400 font-semibold">
+                Aucune note de frais trouvée pour ces critères.
+              </td>
+            </tr>
+          } @else {
+            @for (exp of expenses(); track exp.id) {
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="px-4 py-3 text-center">
+                  @if (exp.reimbursementStatus === 'TO_REIMBURSE' && exp.id) {
+                    <input type="checkbox" [checked]="selectedIds().has(exp.id)" (change)="toggleSelection(exp.id)"
+                      class="w-4 h-4 rounded text-indigo-600 cursor-pointer">
+                  }
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap text-slate-600 font-medium">
+                  {{ exp.expenseDate | date:'dd/MM/yyyy' }}
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap font-bold text-slate-900">
+                  {{ exp.paidByUserName || 'Avocat' }}
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <a [routerLink]="['/home/dossier-detail', exp.dossierId, 'frais']"
+                    class="font-bold text-indigo-700 hover:underline">
+                    {{ exp.dossierReference || ('Dossier #' + exp.dossierId) }}
+                  </a>
+                  @if (exp.dossierTitre) {
+                    <span class="block text-[10px] text-slate-400 max-w-[160px] truncate">{{ exp.dossierTitre }}</span>
+                  }
+                </td>
+                <td class="px-4 py-3">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 me-1.5">
+                    {{ getCategoryLabel(exp.category) }}
+                  </span>
+                  <span class="font-semibold text-slate-800">{{ exp.description }}</span>
+                </td>
+                <td class="px-4 py-3 text-right whitespace-nowrap font-black text-slate-900">
+                  {{ exp.totalAmount | number:'1.2-2' }} {{ currencySymbol() }}
+                </td>
+                <td class="px-4 py-3 text-center whitespace-nowrap">
+                  @if (exp.hasReceipt) {
+                    <button type="button" (click)="previewReceipt(exp)"
+                      class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] cursor-pointer">
+                      Voir preuve
+                    </button>
+                  } @else {
+                    <span class="text-slate-400 italic text-[11px]">Aucune</span>
+                  }
+                </td>
+                <td class="px-4 py-3 text-center whitespace-nowrap">
+                  @if (!exp.billable) {
+                    <span class="text-slate-400 text-[10px]">Interne</span>
+                  } @else if (exp.invoiceId) {
+                    <a [routerLink]="['/home/billing/preview', exp.invoiceId]"
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:underline">
+                      {{ exp.invoiceNumber || ('Facture #' + exp.invoiceId) }}
+                    </a>
+                  } @else {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                      À facturer
+                    </span>
+                  }
+                </td>
+                <td class="px-4 py-3 text-center whitespace-nowrap">
+                  @if (exp.reimbursementStatus === 'REIMBURSED') {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      Remboursé
+                    </span>
+                    @if (exp.reimbursedAt) {
+                      <span class="block text-[10px] text-slate-400 mt-0.5">{{ exp.reimbursedAt | date:'dd/MM/yyyy' }}</span>
+                    }
+                  } @else {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                      À rembourser
+                    </span>
+                  }
+                </td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <button type="button" (click)="toggleReimbursement(exp)"
+                    class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer"
+                    [ngClass]="exp.reimbursementStatus === 'REIMBURSED' ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'">
+                    {{ exp.reimbursementStatus === 'REIMBURSED' ? 'Annuler' : 'Marquer remboursé' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

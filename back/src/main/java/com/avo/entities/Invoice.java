@@ -84,4 +84,14 @@ public class Invoice {
     @Column(name = "document_title", length = 120)
     private String documentTitle;
 
+    // Note de crédit (Avoir)
+    @Column(name = "invoice_type", length = 30)
+    private String invoiceType = "FACTURE";
+
+    @Column(name = "parent_invoice_id")
+    private Long parentInvoiceId;
+
+    @Column(name = "credit_note_reason", length = 500)
+    private String creditNoteReason;
+
 }

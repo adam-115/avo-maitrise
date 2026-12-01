@@ -35,10 +35,28 @@
         <!-- Actions -->
         <div class="flex items-center gap-2.5 flex-wrap w-full sm:w-auto justify-end">
           
+          <!-- Note de crédit badge -->
+          @if (isCreditNote) {
+            <span class="px-3 py-1 rounded-xl text-xs font-extrabold border bg-rose-50 text-rose-700 border-rose-200">
+              NOTE DE CRÉDIT
+            </span>
+          }
+
           <!-- Statut Badge -->
           <span class="px-3 py-1 rounded-xl text-xs font-bold border" [ngClass]="getStatusBadgeClass(invoice()?.status)">
             {{ invoice()?.status }}
           </span>
+
+          <!-- Générer une Note de Crédit -->
+          @if (canCreateCreditNote) {
+            <button type="button" (click)="openCreditNoteModal()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 shadow-2xs transition-all cursor-pointer">
+              <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+              </svg>
+              <span>Note de crédit</span>
+            </button>
+          }
 
           <!-- Modifier -->
           <button type="button" (click)="editInvoice()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 shadow-2xs transition-all cursor-pointer">
@@ -76,6 +94,44 @@
 
         </div>
       </div>
+
+      <!-- Modale : Générer une Note de Crédit -->
+      @if (showCreditNoteModal()) {
+        <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 print:hidden" (click)="closeCreditNoteModal()">
+          <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden" (click)="$event.stopPropagation()">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-rose-50/60">
+              <div>
+                <h3 class="text-base font-black text-slate-900">Générer une Note de Crédit</h3>
+                <p class="text-xs text-slate-500">Facture d'origine : {{ invoice()?.numeroFacture }}</p>
+              </div>
+              <button type="button" (click)="closeCreditNoteModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <div class="p-6 space-y-4">
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Une note de crédit en <strong>brouillon</strong> va être créée avec les lignes de cette facture. Vous pourrez ensuite conserver l'avoir <strong>total</strong> ou ajuster les montants pour un avoir <strong>partiel</strong> avant émission.
+              </p>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Motif de la note de crédit (optionnel)</label>
+                <textarea [(ngModel)]="creditNoteReason" rows="3" maxlength="500"
+                  placeholder="Ex. Remise commerciale, erreur de facturation, prise en charge Assistance Judiciaire..."
+                  class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"></textarea>
+              </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+              <button type="button" (click)="closeCreditNoteModal()" [disabled]="isCreatingCreditNote()"
+                class="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer">
+                Annuler
+              </button>
+              <button type="button" (click)="confirmCreateCreditNote()" [disabled]="isCreatingCreditNote()"
+                class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-sm cursor-pointer disabled:opacity-50">
+                {{ isCreatingCreditNote() ? 'Création...' : 'Créer la note de crédit' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
 
       <!-- Overlay de chargement pendant la génération du PDF -->
       @if (isPrintingPdf() || isDownloadingPdf()) {
@@ -374,10 +430,45 @@
                   </td>
                 </tr>
               } @empty {
-                <tr>
-                  <td colspan="4" class="py-10 text-center text-slate-400 font-semibold">
-                    <svg class="w-8 h-8 text-slate-300 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    <span>{{ 'INVOICE_PREVIEW.NO_SERVICES' | translate }}</span>
+                @if (!invoice()?.expenses?.length) {
+                  <tr>
+                    <td colspan="4" class="py-10 text-center text-slate-400 font-semibold">
+                      <svg class="w-8 h-8 text-slate-300 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                      <span>{{ 'INVOICE_PREVIEW.NO_SERVICES' | translate }}</span>
+                    </td>
+                  </tr>
+                }
+              }
+
+              <!-- Notes de frais & Débours inclus -->
+              @for (exp of invoice()?.expenses || []; track exp.id || $index) {
+                <tr class="hover:bg-amber-50/40 bg-amber-50/20 transition-colors">
+                  <td class="py-3.5 px-4 sm:px-6">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      @if (exp.showCategoryOnInvoice !== false) {
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                          [ngClass]="exp.vatApplicable ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-teal-50 text-teal-700 border-teal-200'">
+                          {{ exp.vatApplicable ? 'Frais' : 'Débours (0% TVA)' }}
+                        </span>
+                      }
+                      <span class="font-bold text-slate-900 text-sm">{{ getExpenseDisplayTitle(exp) }}</span>
+                    </div>
+                    @if (getExpenseDisplayDescription(exp); as expDesc) {
+                      <p class="text-slate-600 mt-1 whitespace-pre-line">{{ expDesc }}</p>
+                    }
+                  </td>
+                  <td class="py-3.5 px-4 text-center whitespace-nowrap font-bold text-slate-700">
+                    {{ exp.showQuantityOnInvoice === false ? '—' : exp.quantity }}
+                  </td>
+                  <td class="py-3.5 px-4 text-right whitespace-nowrap font-bold text-slate-700">
+                    @if (exp.showQuantityOnInvoice === false) {
+                      <span class="text-slate-400">—</span>
+                    } @else {
+                      {{ exp.unitAmount | number:'1.2-2' }} €
+                    }
+                  </td>
+                  <td class="py-3.5 px-4 sm:pe-6 text-right font-black text-slate-900 text-sm whitespace-nowrap">
+                    {{ exp.totalAmount | number:'1.2-2' }} €
                   </td>
                 </tr>
               }

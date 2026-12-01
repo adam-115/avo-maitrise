@@ -153,9 +153,76 @@
                 </table>
             </div>
 
+            <!-- Section Notes de frais & Débours -->
+            <div class="border-t border-slate-200">
+                <div class="px-6 py-4 border-b border-slate-100 bg-amber-50/40 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">Notes de frais &amp; Débours à inclure</h3>
+                        <p class="text-xs text-slate-500">Sélectionnez les frais du dossier (huissier, déplacement, parking, photocopies…) à intégrer dans cette facture.</p>
+                    </div>
+                    <a [routerLink]="['/home/dossier-detail', selectedDossierId(), 'frais']"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold rounded-lg border border-amber-200 transition-colors cursor-pointer">
+                        <span>Gérer les frais du dossier</span>
+                    </a>
+                </div>
+
+                <div class="overflow-x-auto" *ngIf="unbilledExpenses().length > 0">
+                    <table class="min-w-full divide-y divide-slate-200">
+                        <thead class="bg-slate-50">
+                            <tr>
+                                <th class="px-6 py-3 w-10 text-center"></th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Catégorie &amp; Détails</th>
+                                <th class="px-6 py-3 text-center text-xs font-semibold text-slate-500 uppercase">Régime TVA</th>
+                                <th class="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase">Montant</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-slate-100 text-sm">
+                            <tr *ngFor="let exp of unbilledExpenses(); let i = index" class="hover:bg-slate-50 transition" [class.bg-amber-50/40]="exp.selected">
+                                <td class="px-6 py-3 text-center">
+                                    <input type="checkbox" [checked]="exp.selected" (change)="toggleExpenseSelection(i)"
+                                        class="w-5 h-5 text-amber-600 bg-gray-100 border-gray-300 rounded focus:ring-amber-500 cursor-pointer">
+                                </td>
+                                <td class="px-6 py-3 whitespace-nowrap text-xs text-slate-600">
+                                    {{ exp.expenseDate | date:'dd/MM/yyyy' }}
+                                </td>
+                                <td class="px-6 py-3">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 me-2">
+                                        {{ dossierExpenseService.getCategoryLabel(exp.category) }}
+                                    </span>
+                                    <span class="font-medium text-slate-900">{{ exp.description }}</span>
+                                    <span *ngIf="exp.paidByType === 'LAWYER' && exp.paidByUserName" class="block text-[11px] text-slate-400 mt-0.5">
+                                        Avancé par : {{ exp.paidByUserName }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-3 text-center whitespace-nowrap">
+                                    <span *ngIf="exp.vatApplicable" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        Frais (TVA)
+                                    </span>
+                                    <span *ngIf="!exp.vatApplicable" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                                        Débours (0% TVA)
+                                    </span>
+                                </td>
+                                <td class="px-6 py-3 text-right whitespace-nowrap font-semibold text-slate-900 font-mono">
+                                    {{ exp.totalAmount | currency:'EUR' }}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div *ngIf="unbilledExpenses().length === 0" class="px-6 py-5 text-xs text-slate-400 italic">
+                    Aucune note de frais refacturable en attente pour ce dossier.
+                </div>
+            </div>
+
             <!-- Totaux -->
             <div class="bg-slate-50 px-6 py-6 border-t border-slate-200">
                 <div class="max-w-md ms-auto space-y-4">
+                    <div *ngIf="disbursementsTotal() > 0" class="flex justify-between items-center text-xs text-teal-700">
+                        <span class="font-semibold">Dont débours (0 % TVA)</span>
+                        <span class="font-bold font-mono">{{ disbursementsTotal() | currency:'EUR' }}</span>
+                    </div>
                     <div class="flex justify-between items-center text-sm">
                         <span class="font-medium text-slate-500">{{ 'INVOICE_EDITOR.SUBTOTAL_HT' | translate }}</span>
                         <span class="font-semibold text-slate-900 font-mono">{{ subtotalAmount() | currency:'EUR' }}</span>

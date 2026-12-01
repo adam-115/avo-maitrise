@@ -55,6 +55,14 @@ public class InvoiceController {
         return ResponseEntity.ok(service.create(dto));
     }
 
+    @PostMapping("/{id}/credit-note")
+    public ResponseEntity<InvoiceDTO> createCreditNote(
+            @PathVariable Long id,
+            @RequestBody(required = false) java.util.Map<String, String> payload) {
+        String reason = payload != null ? payload.get("reason") : null;
+        return ResponseEntity.ok(service.createCreditNote(id, reason));
+    }
+
     @PutMapping(value = {"", "/{id}"})
     public ResponseEntity<InvoiceDTO> update(@PathVariable(required = false) Long id, @Valid @RequestBody InvoiceDTO dto) {
         if (id != null && dto.getId() == null) {

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="add-credit-note-fields-to-invoice" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="invoice" columnName="invoice_type"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="invoice">
+            <column name="invoice_type" type="VARCHAR(30)" defaultValue="FACTURE"/>
+            <column name="parent_invoice_id" type="BIGINT"/>
+            <column name="credit_note_reason" type="VARCHAR(500)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="add-credit-note-fields-to-invoice-aud" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="invoice_aud"/>
+                <not>
+                    <columnExists tableName="invoice_aud" columnName="invoice_type"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="invoice_aud">
+            <column name="invoice_type" type="VARCHAR(30)"/>
+            <column name="parent_invoice_id" type="BIGINT"/>
+            <column name="credit_note_reason" type="VARCHAR(500)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

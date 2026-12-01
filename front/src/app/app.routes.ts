@@ -48,6 +48,7 @@ export const routes: Routes = [
           { path: 'notes', loadComponent: () => import('./note/note/note.component').then(m => m.NoteComponent) },
           { path: 'contacts', loadComponent: () => import('./contact/contact/contact.component').then(m => m.ContactComponent) },
           { path: 'prestations', loadComponent: () => import('./dossier/invoice-dossier-service/invoice-dossier-service.component').then(m => m.InvoiceDossierServiceComponent) },
+          { path: 'frais', loadComponent: () => import('./dossier/dossier-expenses/dossier-expenses.component').then(m => m.DossierExpensesComponent) },
           { path: 'journal', loadComponent: () => import('./dossier/matter-activity/matter-activity').then(m => m.MatterActivityComponent) },
           { path: 'audit', loadComponent: () => import('./shared/audit-timeline/audit-timeline.component').then(m => m.AuditTimelineComponent) },
           { path: 'emails', loadComponent: () => import('./dossier/dossier-emails/dossier-emails.component').then(m => m.DossierEmailsComponent) },
@@ -226,6 +227,10 @@ export const routes: Routes = [
       {
         path: NavigationService.BILLING_PREVIEW,
         loadComponent: () => import('./features/billing/components/invoice-preview/invoice-preview.component').then(m => m.InvoicePreviewComponent)
+      },
+      {
+        path: 'billing/reimbursements',
+        loadComponent: () => import('./features/billing/components/expense-reimbursements/expense-reimbursements.component').then(m => m.ExpenseReimbursementsComponent)
       },
       {
         path: 'test',

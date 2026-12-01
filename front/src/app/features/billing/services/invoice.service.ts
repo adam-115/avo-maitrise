@@ -19,6 +19,10 @@ export class InvoiceService extends AbstractCrudService<InvoiceEntity> {
         return this.http.get(`${this.apiUrl}/bulk-pdf`, { params, responseType: 'blob' });
     }
 
+    createCreditNote(invoiceId: string | number, reason?: string) {
+        return this.http.post<InvoiceEntity>(`${this.apiUrl}/${invoiceId}/credit-note`, { reason: reason || '' });
+    }
+
     search(filters: any, page: number = 0, size: number = 10, sort?: string) {
         let params = new HttpParams()
             .set('page', page.toString())

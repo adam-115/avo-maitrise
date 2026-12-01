@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="v0.0.55-create-dossier-expense" author="avo-maitrise">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="dossier_expense"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="dossier_expense">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="dossier_id" type="BIGINT">
+                <constraints nullable="false" foreignKeyName="fk_dossier_expense_dossier" references="dossiers(id)"/>
+            </column>
+            <column name="invoice_id" type="BIGINT">
+                <constraints nullable="true" foreignKeyName="fk_dossier_expense_invoice" references="invoice(id)"/>
+            </column>
+            <column name="expense_date" type="DATE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="category" type="VARCHAR(40)" defaultValue="AUTRE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="quantity" type="DECIMAL(10,2)" defaultValueNumeric="1.00">
+                <constraints nullable="false"/>
+            </column>
+            <column name="unit_amount" type="DECIMAL(18,2)" defaultValueNumeric="0.00">
+                <constraints nullable="false"/>
+            </column>
+            <column name="total_amount" type="DECIMAL(18,2)" defaultValueNumeric="0.00">
+                <constraints nullable="false"/>
+            </column>
+            <column name="vat_applicable" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="billable" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(40)" defaultValue="A_FACTURE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="receipt_object_name" type="VARCHAR(500)"/>
+            <column name="receipt_file_name" type="VARCHAR(255)"/>
+            <column name="receipt_content_type" type="VARCHAR(120)"/>
+            <column name="paid_by_type" type="VARCHAR(20)" defaultValue="LAWYER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="paid_by_user_id" type="VARCHAR(120)"/>
+            <column name="paid_by_user_name" type="VARCHAR(255)"/>
+            <column name="reimbursement_status" type="VARCHAR(30)" defaultValue="TO_REIMBURSE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reimbursed_at" type="DATE"/>
+            <column name="creation_date" type="TIMESTAMP"/>
+        </createTable>
+
+        <createIndex indexName="idx_dossier_expense_dossier" tableName="dossier_expense">
+            <column name="dossier_id"/>
+        </createIndex>
+        <createIndex indexName="idx_dossier_expense_invoice" tableName="dossier_expense">
+            <column name="invoice_id"/>
+        </createIndex>
+        <createIndex indexName="idx_dossier_expense_paid_by" tableName="dossier_expense">
+            <column name="paid_by_user_id"/>
+            <column name="reimbursement_status"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

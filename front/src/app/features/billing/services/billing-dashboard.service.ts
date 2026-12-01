@@ -30,6 +30,41 @@ export interface UnbilledDossierSummary {
     unbilledAmountHT: number;
 }
 
+export interface VatRateBreakdown {
+    taxRate: number;
+    documentCount: number;
+    baseHT: number;
+    vatAmount: number;
+    totalTTC: number;
+}
+
+export interface VatEntry {
+    invoiceId: number;
+    numeroFacture: string;
+    invoiceType: 'FACTURE' | 'CREDIT_NOTE' | string;
+    status: string;
+    issueDate: string;
+    clientName: string;
+    dossierRef: string;
+    baseHT: number;
+    taxRate: number;
+    vatAmount: number;
+    totalTTC: number;
+}
+
+export interface VatSummary {
+    startDate?: string;
+    endDate?: string;
+    regime: 'ISSUED' | 'PAID' | string;
+    totalInvoicesCount: number;
+    totalCreditNotesCount: number;
+    totalBaseHT: number;
+    totalVatCollected: number;
+    totalTTC: number;
+    byRate: VatRateBreakdown[];
+    entries: VatEntry[];
+}
+
 @Injectable({
     providedIn: 'root'
 })
@@ -106,5 +141,19 @@ export class BillingDashboardService {
         if (startDate) params = params.set('startDate', startDate);
         if (endDate) params = params.set('endDate', endDate);
         return this.http.get<UnbilledDossierSummary[]>(`${this.apiUrl}/unbilled-by-dossier`, { params });
+    }
+
+    getVatSummary(startDate?: string, endDate?: string, regime: 'ISSUED' | 'PAID' = 'ISSUED'): Observable<VatSummary> {
+        let params = new HttpParams().set('regime', regime);
+        if (startDate) params = params.set('startDate', startDate);
+        if (endDate) params = params.set('endDate', endDate);
+        return this.http.get<VatSummary>(`${this.apiUrl}/vat-summary`, { params });
+    }
+
+    downloadVatSummaryCsv(startDate?: string, endDate?: string, regime: 'ISSUED' | 'PAID' = 'ISSUED'): Observable<Blob> {
+        let params = new HttpParams().set('regime', regime);
+        if (startDate) params = params.set('startDate', startDate);
+        if (endDate) params = params.set('endDate', endDate);
+        return this.http.get(`${this.apiUrl}/vat-summary/csv`, { params, responseType: 'blob' });
     }
 }

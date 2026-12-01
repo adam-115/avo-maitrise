@@ -206,4 +206,185 @@ public class BillingDashboardService {
             );
         }).collect(Collectors.toList());
     }
+
+    public com.avo.dtos.VatSummaryDTO getVatSummary(java.time.LocalDate startDate, java.time.LocalDate endDate, String regime) {
+        String normalizedRegime = "PAID".equalsIgnoreCase(regime) ? "PAID" : "ISSUED";
+        List<com.avo.entities.InvoiceStatusEnum> statuses = "PAID".equals(normalizedRegime)
+                ? List.of(com.avo.entities.InvoiceStatusEnum.PAID)
+                : List.of(
+                    com.avo.entities.InvoiceStatusEnum.ISSUED,
+                    com.avo.entities.InvoiceStatusEnum.PARTIALLY_PAID,
+                    com.avo.entities.InvoiceStatusEnum.PAID,
+                    com.avo.entities.InvoiceStatusEnum.OVERDUE
+                );
+
+        List<com.avo.entities.Invoice> invoices = invoiceRepository.findForVatSummary(statuses, startDate, endDate);
+
+        long invoicesCount = 0;
+        long creditNotesCount = 0;
+        java.math.BigDecimal totalBaseHT = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal totalVat = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal totalTTC = java.math.BigDecimal.ZERO;
+
+        java.util.Map<java.math.BigDecimal, com.avo.dtos.VatSummaryDTO.VatRateBreakdownDTO> byRateMap =
+                new java.util.TreeMap<>(java.util.Comparator.reverseOrder());
+        List<com.avo.dtos.VatSummaryDTO.VatEntryDTO> entries = new java.util.ArrayList<>();
+
+        for (com.avo.entities.Invoice inv : invoices) {
+            boolean isCreditNote = "CREDIT_NOTE".equalsIgnoreCase(inv.getInvoiceType());
+            if (isCreditNote) {
+                creditNotesCount++;
+            } else {
+                invoicesCount++;
+            }
+
+            java.math.BigDecimal sign = isCreditNote ? java.math.BigDecimal.valueOf(-1) : java.math.BigDecimal.ONE;
+            java.math.BigDecimal rate = inv.getTaxRate() != null
+                    ? inv.getTaxRate().setScale(2, java.math.RoundingMode.HALF_UP)
+                    : java.math.BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+            java.math.BigDecimal rawHt = inv.getSubtotalAmount() != null ? inv.getSubtotalAmount() : java.math.BigDecimal.ZERO;
+            java.math.BigDecimal rawTtc = inv.getTotalAmount();
+            if (rawTtc == null || (rawTtc.compareTo(java.math.BigDecimal.ZERO) == 0 && rawHt.compareTo(java.math.BigDecimal.ZERO) != 0)) {
+                java.math.BigDecimal computedVat = rawHt.multiply(rate)
+                        .divide(java.math.BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
+                rawTtc = rawHt.add(computedVat);
+            }
+            java.math.BigDecimal rawVat = rawTtc.subtract(rawHt);
+
+            java.math.BigDecimal ht = rawHt.multiply(sign).setScale(2, java.math.RoundingMode.HALF_UP);
+            java.math.BigDecimal vat = rawVat.multiply(sign).setScale(2, java.math.RoundingMode.HALF_UP);
+            java.math.BigDecimal ttc = rawTtc.multiply(sign).setScale(2, java.math.RoundingMode.HALF_UP);
+
+            totalBaseHT = totalBaseHT.add(ht);
+            totalVat = totalVat.add(vat);
+            totalTTC = totalTTC.add(ttc);
+
+            com.avo.dtos.VatSummaryDTO.VatRateBreakdownDTO bucket = byRateMap.computeIfAbsent(
+                    rate,
+                    r -> new com.avo.dtos.VatSummaryDTO.VatRateBreakdownDTO(
+                            r, 0L, java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO)
+            );
+            bucket.setDocumentCount(bucket.getDocumentCount() + 1);
+            bucket.setBaseHT(bucket.getBaseHT().add(ht));
+            bucket.setVatAmount(bucket.getVatAmount().add(vat));
+            bucket.setTotalTTC(bucket.getTotalTTC().add(ttc));
+
+            String clientName = resolveInvoiceRecipientOrClientName(inv);
+            String dossierRef = inv.getDossier() != null && inv.getDossier().getReferenceInterne() != null
+                    ? inv.getDossier().getReferenceInterne()
+                    : "";
+
+            entries.add(new com.avo.dtos.VatSummaryDTO.VatEntryDTO(
+                    inv.getId(),
+                    inv.getNumeroFacture(),
+                    isCreditNote ? "CREDIT_NOTE" : "FACTURE",
+                    inv.getStatus() != null ? inv.getStatus().name() : "",
+                    inv.getIssueDate(),
+                    clientName,
+                    dossierRef,
+                    ht,
+                    rate,
+                    vat,
+                    ttc
+            ));
+        }
+
+        return new com.avo.dtos.VatSummaryDTO(
+                startDate,
+                endDate,
+                normalizedRegime,
+                invoicesCount,
+                creditNotesCount,
+                totalBaseHT.setScale(2, java.math.RoundingMode.HALF_UP),
+                totalVat.setScale(2, java.math.RoundingMode.HALF_UP),
+                totalTTC.setScale(2, java.math.RoundingMode.HALF_UP),
+                new java.util.ArrayList<>(byRateMap.values()),
+                entries
+        );
+    }
+
+    public byte[] exportVatSummaryCsv(java.time.LocalDate startDate, java.time.LocalDate endDate, String regime) {
+        com.avo.dtos.VatSummaryDTO summary = getVatSummary(startDate, endDate, regime);
+        StringBuilder sb = new StringBuilder();
+        // UTF-8 BOM for French Excel compatibility
+        sb.append('\uFEFF');
+        sb.append("Récapitulatif de la TVA collectée\r\n");
+        sb.append("Période;")
+          .append(startDate != null ? startDate.toString() : "Début")
+          .append(" au ")
+          .append(endDate != null ? endDate.toString() : "Aujourd'hui")
+          .append("\r\n");
+        sb.append("Régime;")
+          .append("PAID".equals(summary.getRegime()) ? "TVA sur les encaissements (Factures payées)" : "TVA sur les débits (Factures émises)")
+          .append("\r\n\r\n");
+
+        sb.append("Ventilation par taux de TVA\r\n");
+        sb.append("Taux TVA (%);Nombre de documents;Base HT nette;TVA collectée nette;Total TTC net\r\n");
+        for (com.avo.dtos.VatSummaryDTO.VatRateBreakdownDTO row : summary.getByRate()) {
+            sb.append(formatDecimalFr(row.getTaxRate())).append(';')
+              .append(row.getDocumentCount()).append(';')
+              .append(formatDecimalFr(row.getBaseHT())).append(';')
+              .append(formatDecimalFr(row.getVatAmount())).append(';')
+              .append(formatDecimalFr(row.getTotalTTC())).append("\r\n");
+        }
+        sb.append("TOTAL NET;")
+          .append(summary.getTotalInvoicesCount() + summary.getTotalCreditNotesCount()).append(';')
+          .append(formatDecimalFr(summary.getTotalBaseHT())).append(';')
+          .append(formatDecimalFr(summary.getTotalVatCollected())).append(';')
+          .append(formatDecimalFr(summary.getTotalTTC())).append("\r\n\r\n");
+
+        sb.append("Journal détaillé des factures et notes de crédit\r\n");
+        sb.append("Date;N° Document;Type;Statut;Client / Destinataire;Réf. Dossier;Base HT;Taux TVA (%);Montant TVA;Total TTC\r\n");
+        for (com.avo.dtos.VatSummaryDTO.VatEntryDTO e : summary.getEntries()) {
+            sb.append(e.getIssueDate() != null ? e.getIssueDate().toString() : "").append(';')
+              .append(escapeCsv(e.getNumeroFacture())).append(';')
+              .append("CREDIT_NOTE".equals(e.getInvoiceType()) ? "Note de crédit" : "Facture").append(';')
+              .append(escapeCsv(e.getStatus())).append(';')
+              .append(escapeCsv(e.getClientName())).append(';')
+              .append(escapeCsv(e.getDossierRef())).append(';')
+              .append(formatDecimalFr(e.getBaseHT())).append(';')
+              .append(formatDecimalFr(e.getTaxRate())).append(';')
+              .append(formatDecimalFr(e.getVatAmount())).append(';')
+              .append(formatDecimalFr(e.getTotalTTC())).append("\r\n");
+        }
+
+        return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private String resolveInvoiceRecipientOrClientName(com.avo.entities.Invoice inv) {
+        if (inv.getRecipientName() != null && !inv.getRecipientName().isBlank()
+                && inv.getRecipientType() != null && !"CLIENT".equalsIgnoreCase(inv.getRecipientType())) {
+            String firstLine = inv.getRecipientName().split("\\r?\\n")[0].trim();
+            if (!firstLine.isEmpty()) {
+                return firstLine;
+            }
+        }
+        if (inv.getDossier() != null && inv.getDossier().getClient() != null) {
+            ClientEntity client = inv.getDossier().getClient();
+            if (client instanceof ClientPersonnePhysique pp) {
+                return ((pp.getNom() != null ? pp.getNom() : "") + " " + (pp.getPrenom() != null ? pp.getPrenom() : "")).trim();
+            } else if (client instanceof ClientMoral cm) {
+                return cm.getNomCommercial() != null ? cm.getNomCommercial() : "";
+            } else if (client instanceof Association a) {
+                return a.getNom() != null ? a.getNom() : "";
+            } else if (client instanceof Institution inst) {
+                return inst.getNom() != null ? inst.getNom() : "";
+            }
+        }
+        return "Inconnu";
+    }
+
+    private String formatDecimalFr(java.math.BigDecimal value) {
+        if (value == null) return "0,00";
+        return value.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',');
+    }
+
+    private String escapeCsv(String value) {
+        if (value == null) return "";
+        String cleaned = value.replace("\r", " ").replace("\n", " ");
+        if (cleaned.contains(";") || cleaned.contains("\"")) {
+            return "\"" + cleaned.replace("\"", "\"\"") + "\"";
+        }
+        return cleaned;
+    }
 }

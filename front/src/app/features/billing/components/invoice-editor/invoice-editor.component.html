@@ -321,6 +321,114 @@
                 </div>
             </div>
 
+            <!-- Notes de frais & Débours -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 bg-amber-50/40 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">Notes de frais &amp; Débours</h3>
+                        <p class="text-xs text-slate-500">Modifiez les montants, quantités ou le régime TVA (Frais soumis à TVA vs Débours 0 %), ou ajoutez d'autres frais du dossier.</p>
+                    </div>
+                    <button type="button" *ngIf="invoice()?.status === 'DRAFT'" (click)="openAddExpenses()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        <span>Ajouter des notes de frais</span>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200">
+                        <thead class="bg-slate-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Description &amp; Régime</th>
+                                <th class="px-6 py-3 text-center text-xs font-semibold text-slate-500 uppercase">Qté</th>
+                                <th class="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase">Montant unit.</th>
+                                <th class="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase">Total</th>
+                                <th class="px-6 py-3 text-center text-xs font-semibold text-slate-500 uppercase">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-slate-100">
+                            <tr *ngFor="let exp of invoiceExpenses(); let i = index" class="hover:bg-slate-50/70 transition">
+                                <td class="px-6 py-4 whitespace-nowrap text-xs text-slate-600">
+                                    {{ exp.expenseDate | date:'dd/MM/yyyy' }}
+                                </td>
+                                <td class="px-6 py-4 space-y-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                            {{ dossierExpenseService.getCategoryLabel(exp.category) }}
+                                        </span>
+                                        <div *ngIf="invoice()?.status === 'DRAFT'" class="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5">
+                                            <button type="button" (click)="exp.vatApplicable = true; onExpenseChange()"
+                                                class="px-2 py-0.5 text-[10px] font-bold rounded transition cursor-pointer"
+                                                [ngClass]="exp.vatApplicable ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'">
+                                                Frais (TVA)
+                                            </button>
+                                            <button type="button" (click)="exp.vatApplicable = false; onExpenseChange()"
+                                                class="px-2 py-0.5 text-[10px] font-bold rounded transition cursor-pointer"
+                                                [ngClass]="!exp.vatApplicable ? 'bg-white text-teal-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'">
+                                                Débours (0%)
+                                            </button>
+                                        </div>
+                                        <button type="button" *ngIf="invoice()?.status === 'DRAFT'" (click)="openExpenseDisplayDialog(i)"
+                                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-indigo-600 hover:bg-indigo-50/40 transition-colors cursor-pointer">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                            </svg>
+                                            <span>Affichage</span>
+                                        </button>
+                                        <span *ngIf="exp.showQuantityOnInvoice === false"
+                                            class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                                            Qté masquée
+                                        </span>
+                                        <span *ngIf="invoice()?.status !== 'DRAFT'" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                            [ngClass]="exp.vatApplicable ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-teal-50 text-teal-700 border border-teal-200'">
+                                            {{ exp.vatApplicable ? 'Frais (TVA)' : 'Débours (0%)' }}
+                                        </span>
+                                    </div>
+                                    <input type="text" [(ngModel)]="exp.description" (ngModelChange)="onExpenseChange()"
+                                        [disabled]="invoice()?.status !== 'DRAFT'"
+                                        class="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 disabled:bg-slate-50 disabled:text-slate-500 disabled:border-slate-200" />
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <input type="number" [(ngModel)]="exp.quantity" (ngModelChange)="onExpenseChange()" min="0.01" step="1"
+                                        [disabled]="invoice()?.status !== 'DRAFT'"
+                                        class="block w-16 mx-auto text-center px-2 py-1 border border-slate-300 rounded-md text-sm font-bold focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-500 disabled:border-slate-200" />
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <div class="relative w-28 ms-auto">
+                                        <input type="number" [(ngModel)]="exp.unitAmount" (ngModelChange)="onExpenseChange()" min="0" step="0.01"
+                                            [disabled]="invoice()?.status !== 'DRAFT'"
+                                            class="block w-full text-right pe-6 ps-2 py-1 border border-slate-300 rounded-md text-sm font-mono focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-500 disabled:border-slate-200" />
+                                        <div class="absolute inset-y-0 end-0 pe-2 flex items-center pointer-events-none">
+                                            <span class="text-slate-500 text-xs font-mono">€</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-right font-semibold text-emerald-600 font-mono whitespace-nowrap">
+                                    {{ getExpenseTotalHT(exp) | currency:'EUR' }}
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <button type="button" *ngIf="invoice()?.status === 'DRAFT'" (click)="removeExpense(i)"
+                                        class="text-slate-400 hover:text-red-500 transition cursor-pointer" title="Retirer de la facture">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr *ngIf="invoiceExpenses().length === 0">
+                                <td colspan="6" class="px-6 py-8 text-center text-slate-400 text-xs italic">
+                                    Aucune note de frais rattachée à cette facture.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- Notes -->
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
                 <h3 class="text-lg font-bold text-slate-800 mb-4 border-b border-slate-100 pb-2">{{ 'INVOICE_EDITOR.NOTES' | translate }}</h3>
@@ -345,6 +453,164 @@
         (closeDialog)="showGenerateInvoiceModal.set(false)"
         (confirmGeneration)="onConfirmAddPrestations($event)">
     </app-generate-invoice-dialog>
+}
+
+<!-- Dialog : Ajouter des notes de frais du dossier -->
+@if (showAddExpensesModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" (click)="showAddExpensesModal.set(false)">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden" (click)="$event.stopPropagation()">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-amber-50/50">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Ajouter des notes de frais du dossier</h3>
+                    <p class="text-xs text-slate-500">Sélectionnez les frais « À facturer » à intégrer dans cette facture.</p>
+                </div>
+                <button type="button" (click)="showAddExpensesModal.set(false)" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-6 max-h-[60vh] overflow-y-auto">
+                @if (availableUnbilledExpenses().length === 0) {
+                    <p class="text-center text-sm text-slate-500 py-8">
+                        Aucune autre note de frais refacturable en attente dans ce dossier.
+                    </p>
+                } @else {
+                    <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                        @for (exp of availableUnbilledExpenses(); track exp.id) {
+                            <label class="flex items-center justify-between gap-4 p-3.5 hover:bg-slate-50 cursor-pointer">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" [(ngModel)]="exp.selected" class="w-4 h-4 text-amber-600 rounded">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                                {{ dossierExpenseService.getCategoryLabel(exp.category) }}
+                                            </span>
+                                            <span class="text-xs text-slate-400">{{ exp.expenseDate | date:'dd/MM/yyyy' }}</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                                [ngClass]="exp.vatApplicable ? 'bg-indigo-50 text-indigo-700' : 'bg-teal-50 text-teal-700'">
+                                                {{ exp.vatApplicable ? 'Frais (TVA)' : 'Débours (0%)' }}
+                                            </span>
+                                        </div>
+                                        <p class="text-sm font-semibold text-slate-900 mt-0.5">{{ exp.description }}</p>
+                                    </div>
+                                </div>
+                                <span class="text-sm font-black text-slate-900 whitespace-nowrap font-mono">
+                                    {{ exp.totalAmount | currency:'EUR' }}
+                                </span>
+                            </label>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end gap-2.5">
+                <button type="button" (click)="showAddExpensesModal.set(false)"
+                    class="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer">
+                    Annuler
+                </button>
+                <button type="button" (click)="confirmAddExpenses()" [disabled]="availableUnbilledExpenses().length === 0"
+                    class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-40 cursor-pointer">
+                    Ajouter à la facture
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Dialog : Personnaliser l'affichage d'une note de frais sur la facture -->
+@if (editingExpenseDisplayIndex() !== null && expenseDisplayDraft) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" (click)="closeExpenseDisplayDialog()">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden" (click)="$event.stopPropagation()">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/60">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Affichage sur la facture (Frais)</h3>
+                        <p class="text-xs text-slate-500">Choisissez les informations visibles par le client pour cette note de frais</p>
+                    </div>
+                </div>
+                <button type="button" (click)="closeExpenseDisplayDialog()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Titre affiché sur la facture</label>
+                    <input type="text" [(ngModel)]="expenseDisplayDraft.invoiceTitle" maxlength="255"
+                        [placeholder]="expenseDisplayDraft.categoryLabel || 'Laisser vide pour le titre par défaut'"
+                        class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" [(ngModel)]="expenseDisplayDraft.showCategoryOnInvoice" class="rounded border-slate-300 text-indigo-600" />
+                        <span>Afficher la catégorie</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" [(ngModel)]="expenseDisplayDraft.showDescriptionOnInvoice" class="rounded border-slate-300 text-indigo-600" />
+                        <span>Afficher la description</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" [(ngModel)]="expenseDisplayDraft.showQuantityOnInvoice" class="rounded border-slate-300 text-indigo-600" />
+                        <span>Afficher la quantité / prix unit.</span>
+                    </label>
+                </div>
+
+                @if (expenseDisplayDraft.showDescriptionOnInvoice) {
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label class="block text-xs font-bold text-slate-700">Description affichée sur la facture</label>
+                            @if (expenseDisplayDraft.internalDescription) {
+                                <button type="button" (click)="copyExpenseInternalDescToDraft()"
+                                    class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer">
+                                    Reprendre la description interne
+                                </button>
+                            }
+                        </div>
+                        <textarea [(ngModel)]="expenseDisplayDraft.invoiceDescription" rows="3"
+                            [placeholder]="expenseDisplayDraft.internalDescription || 'Laisser vide pour afficher la description interne...'"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    </div>
+                }
+
+                <!-- Aperçu en direct -->
+                <div class="rounded-xl bg-amber-50/60 border border-amber-200/80 p-3.5">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 mb-1.5">Aperçu sur la facture client</p>
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-900">{{ expenseDraftPreviewTitle }}</p>
+                            @if (expenseDraftPreviewDescription; as desc) {
+                                <p class="text-xs text-slate-600 mt-0.5 whitespace-pre-line">{{ desc }}</p>
+                            }
+                        </div>
+                        <span class="text-xs font-bold text-slate-600 whitespace-nowrap">
+                            {{ expenseDisplayDraft.showQuantityOnInvoice ? (expenseDisplayDraft.quantity + ' × ' + (expenseDisplayDraft.unitAmount | number:'1.2-2') + ' €') : '—' }}
+                        </span>
+                    </div>
+                </div>
+
+                @if (invoiceExpenses().length > 1) {
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
+                        <input type="checkbox" [(ngModel)]="applyExpenseDisplayToAll" class="rounded border-slate-300 text-indigo-600" />
+                        <span>Appliquer ces cases à toutes les notes de frais de la facture</span>
+                    </label>
+                }
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-2.5">
+                <button type="button" (click)="closeExpenseDisplayDialog()"
+                    class="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer">
+                    Annuler
+                </button>
+                <button type="button" (click)="saveExpenseDisplayDialog()"
+                    class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm cursor-pointer">
+                    Appliquer
+                </button>
+            </div>
+        </div>
+    </div>
 }
 
 <!-- Dialog : Personnaliser l'affichage d'une prestation sur la facture -->
