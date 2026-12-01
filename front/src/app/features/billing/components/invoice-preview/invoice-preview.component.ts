@@ -24,6 +24,7 @@ export class InvoicePreviewComponent implements OnInit {
   cabinetProfile = signal<CabinetProfile | null>(null);
   isLoading = signal<boolean>(true);
   isDownloadingPdf = signal<boolean>(false);
+  isPrintingPdf = signal<boolean>(false);
   copiedIban = signal<boolean>(false);
 
   // Derived VAT Rate
@@ -114,7 +115,31 @@ export class InvoicePreviewComponent implements OnInit {
   }
 
   printNative(): void {
-    window.print();
+    const inv = this.invoice();
+    if (!inv || !inv.id || this.isPrintingPdf()) return;
+
+    this.isPrintingPdf.set(true);
+    this.invoiceService.downloadInvoicePdf(inv.id).subscribe({
+      next: (blob) => {
+        this.isPrintingPdf.set(false);
+        const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+        const url = window.URL.createObjectURL(pdfBlob);
+        const pdfWindow = window.open(url, '_blank');
+        if (!pdfWindow) {
+          // Si le navigateur bloque le pop-up, fallback sur un lien cliquable
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.click();
+        }
+      },
+      error: (err) => {
+        this.isPrintingPdf.set(false);
+        console.error('Erreur lors de la génération du PDF pour impression', err);
+        window.print();
+      }
+    });
   }
 
   printInvoice(): void {

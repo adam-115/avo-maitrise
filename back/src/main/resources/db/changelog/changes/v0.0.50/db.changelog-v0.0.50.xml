@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="add-forfait-to-invoice-time-entry" author="adam">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="invoice_time_entry" columnName="is_forfait"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="invoice_time_entry">
+            <column name="is_forfait" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="forfait_amount" type="DECIMAL(19,2)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

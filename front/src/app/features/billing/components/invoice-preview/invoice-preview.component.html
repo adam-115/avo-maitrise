@@ -48,16 +48,21 @@
             <span>{{ 'INVOICE_PREVIEW.EDIT_INVOICE' | translate }}</span>
           </button>
 
-          <!-- Imprimer Native -->
-          <button type="button" (click)="printNative()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:border-slate-400 shadow-2xs transition-all cursor-pointer">
-            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
-            </svg>
-            <span>{{ 'INVOICE_PREVIEW.PRINT' | translate }}</span>
+          <!-- Imprimer (affichage PDF) -->
+          <button type="button" (click)="printNative()" [disabled]="isPrintingPdf() || isDownloadingPdf()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:border-slate-400 shadow-2xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            @if (isPrintingPdf()) {
+              <div class="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+              <span>{{ 'COMMON.LOADING' | translate }}...</span>
+            } @else {
+              <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+              </svg>
+              <span>{{ 'INVOICE_PREVIEW.PRINT' | translate }}</span>
+            }
           </button>
 
           <!-- Télécharger PDF -->
-          <button type="button" (click)="printInvoice()" [disabled]="isDownloadingPdf()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-700 hover:to-cyan-700 shadow-md shadow-indigo-600/20 transition-all cursor-pointer disabled:opacity-50">
+          <button type="button" (click)="printInvoice()" [disabled]="isDownloadingPdf() || isPrintingPdf()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-700 hover:to-cyan-700 shadow-md shadow-indigo-600/20 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
             @if (isDownloadingPdf()) {
               <div class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
               <span>{{ 'COMMON.LOADING' | translate }}...</span>
@@ -71,6 +76,19 @@
 
         </div>
       </div>
+
+      <!-- Overlay de chargement pendant la génération du PDF -->
+      @if (isPrintingPdf() || isDownloadingPdf()) {
+        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center print:hidden">
+          <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 px-7 py-5 flex items-center gap-4">
+            <div class="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin flex-shrink-0"></div>
+            <div>
+              <p class="text-sm font-bold text-slate-900">Génération de la facture PDF...</p>
+              <p class="text-xs text-slate-500">Veuillez patienter quelques instants.</p>
+            </div>
+          </div>
+        </div>
+      }
 
       <!-- ================= THE INVOICE DOCUMENT CANVAS ================= -->
       <div class="bg-white shadow-xl shadow-slate-200/70 rounded-3xl p-8 sm:p-12 lg:p-14 border border-slate-200 relative overflow-hidden print:shadow-none print:p-0 print:border-none print:rounded-none">
@@ -244,8 +262,12 @@
                         {{ entry.invoiceDossierService?.invoiceTypeOfService?.code || ('INVOICE_PREVIEW.SERVICE_PLACEHOLDER' | translate) }}
                       </span>
                       
-                      <!-- Badge Ajustement Prix -->
-                      @if (entry.invoiceDossierService?.invoiceTypeOfService?.price5min != null && entry.invoiceDossierService?.invoiceTypeOfService?.price5min !== entry.price5min) {
+                      <!-- Badge Forfait ou Ajustement Prix -->
+                      @if (entry.isForfait) {
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                          Forfait
+                        </span>
+                      } @else if (entry.invoiceDossierService?.invoiceTypeOfService?.price5min != null && entry.invoiceDossierService?.invoiceTypeOfService?.price5min !== entry.price5min) {
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
                           [ngClass]="{
                             'bg-emerald-50 text-emerald-700 border border-emerald-200': entry.price5min < (entry.invoiceDossierService?.invoiceTypeOfService?.price5min || 0),
@@ -302,25 +324,31 @@
 
                   <!-- Tarif Unitaire (5 min) -->
                   <td class="py-4 px-4 text-right whitespace-nowrap">
-                    <div class="font-bold text-slate-900 inline-flex items-center justify-end gap-1.5">
-                      <span>{{ entry.price5min | number:'1.2-2' }} €</span>
-                      @if (entry.invoiceDossierService?.invoiceTypeOfService?.price5min != null && entry.invoiceDossierService?.invoiceTypeOfService?.price5min !== entry.price5min) {
-                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border"
-                          [ngClass]="entry.price5min < (entry.invoiceDossierService?.invoiceTypeOfService?.price5min || 0) ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200'">
-                          {{ entry.price5min > (entry.invoiceDossierService?.invoiceTypeOfService?.price5min || 0) ? '+' : '' }}{{ entry.price5min - (entry.invoiceDossierService?.invoiceTypeOfService?.price5min || 0) | number:'1.2-2' }} €
-                        </span>
-                      }
-                    </div>
-                    @if (entry.invoiceDossierService?.invoiceTypeOfService?.price5min != null && entry.invoiceDossierService?.invoiceTypeOfService?.price5min !== entry.price5min) {
-                      <div class="text-[10px] text-slate-400 line-through mt-0.5">
-                        {{ entry.invoiceDossierService?.invoiceTypeOfService?.price5min | number:'1.2-2' }} €
+                    @if (entry.isForfait) {
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        Forfait
+                      </span>
+                    } @else {
+                      <div class="font-bold text-slate-900 inline-flex items-center justify-end gap-1.5">
+                        <span>{{ entry.price5min | number:'1.2-2' }} €</span>
+                        @if (entry.invoiceDossierService?.invoiceTypeOfService?.price5min != null && entry.invoiceDossierService?.invoiceTypeOfService?.price5min !== entry.price5min) {
+                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border"
+                            [ngClass]="entry.price5min < (entry.invoiceDossierService?.invoiceTypeOfService?.price5min || 0) ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200'">
+                            {{ entry.price5min > (entry.invoiceDossierService?.invoiceTypeOfService?.price5min || 0) ? '+' : '' }}{{ entry.price5min - (entry.invoiceDossierService?.invoiceTypeOfService?.price5min || 0) | number:'1.2-2' }} €
+                          </span>
+                        }
                       </div>
+                      @if (entry.invoiceDossierService?.invoiceTypeOfService?.price5min != null && entry.invoiceDossierService?.invoiceTypeOfService?.price5min !== entry.price5min) {
+                        <div class="text-[10px] text-slate-400 line-through mt-0.5">
+                          {{ entry.invoiceDossierService?.invoiceTypeOfService?.price5min | number:'1.2-2' }} €
+                        </div>
+                      }
                     }
                   </td>
 
                   <!-- Montant HT -->
                   <td class="py-4 px-4 sm:pe-6 text-right font-black text-slate-900 text-sm whitespace-nowrap">
-                    {{ (entry.nbrOfMinutes / 5 * entry.price5min) | number:'1.2-2' }} €
+                    {{ (entry.isForfait ? (entry.forfaitAmount || 0) : (entry.nbrOfMinutes / 5 * entry.price5min)) | number:'1.2-2' }} €
                   </td>
                 </tr>
               } @empty {

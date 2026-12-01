@@ -797,6 +797,8 @@ export interface InvoiceTimeEntry {
   invoiceDossierService?: InvoiceDossierService;
   nbrOfMinutes: number;
   price5min: number;
+  isForfait?: boolean;
+  forfaitAmount?: number | null;
 }
 
 export interface CabinetProfile {

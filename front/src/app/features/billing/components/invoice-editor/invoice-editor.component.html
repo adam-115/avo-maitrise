@@ -137,6 +137,23 @@
                                     <div class="text-xs text-slate-500 mt-1" *ngIf="entry.invoiceDossierService?.info">
                                         {{ entry.invoiceDossierService?.info }}
                                     </div>
+                                    <!-- Sélecteur de mode : Temps vs Forfait -->
+                                    <div class="mt-2 inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200/80" *ngIf="invoice()?.status === 'DRAFT'">
+                                        <button type="button" (click)="setEntryBillingMode(entry, false)"
+                                            class="px-2.5 py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer"
+                                            [ngClass]="!entry.isForfait ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-700'">
+                                            Temps
+                                        </button>
+                                        <button type="button" (click)="setEntryBillingMode(entry, true)"
+                                            class="px-2.5 py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer"
+                                            [ngClass]="entry.isForfait ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-500 hover:text-slate-700'">
+                                            Forfait
+                                        </button>
+                                    </div>
+                                    <span *ngIf="invoice()?.status !== 'DRAFT' && entry.isForfait"
+                                        class="mt-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                        Forfait
+                                    </span>
                                 </td>
                                 <td class="px-6 py-4 text-center">
                                     <input type="number" [(ngModel)]="entry.nbrOfMinutes" (ngModelChange)="onEntryChange()" min="0" step="5"
@@ -144,7 +161,7 @@
                                         class="block w-20 mx-auto text-center px-2 py-1 border border-slate-300 rounded-md text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 disabled:bg-slate-50 disabled:text-slate-500 disabled:border-slate-200" />
                                 </td>
                                 <td class="px-6 py-4 text-right">
-                                    <div class="relative w-28 ms-auto">
+                                    <div *ngIf="!entry.isForfait" class="relative w-28 ms-auto">
                                         <input type="number" [(ngModel)]="entry.price5min" (ngModelChange)="onEntryChange()" min="0" step="0.01"
                                             [disabled]="invoice()?.status !== 'DRAFT'"
                                             class="block w-full text-right pe-6 ps-2 py-1 border border-slate-300 rounded-md text-sm font-mono focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 disabled:bg-slate-50 disabled:text-slate-500 disabled:border-slate-200" />
@@ -152,9 +169,23 @@
                                             <span class="text-slate-500 text-xs font-mono">€</span>
                                         </div>
                                     </div>
+                                    <span *ngIf="entry.isForfait"
+                                        class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                        Forfait
+                                    </span>
                                 </td>
                                 <td class="px-6 py-4 text-right font-semibold text-emerald-600 font-mono">
-                                    {{ (entry.nbrOfMinutes / 5) * entry.price5min | currency:'EUR' }}
+                                    <ng-container *ngIf="!entry.isForfait">
+                                        {{ getEntryTotalHT(entry) | currency:'EUR' }}
+                                    </ng-container>
+                                    <div *ngIf="entry.isForfait" class="relative w-32 ms-auto">
+                                        <input type="number" [(ngModel)]="entry.forfaitAmount" (ngModelChange)="onEntryChange()" min="0" step="0.01"
+                                            [disabled]="invoice()?.status !== 'DRAFT'"
+                                            class="block w-full text-right pe-6 ps-2 py-1 border-2 border-amber-400 bg-amber-50/40 rounded-md text-sm font-mono font-bold text-emerald-700 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 disabled:bg-slate-50 disabled:text-slate-500 disabled:border-slate-200" />
+                                        <div class="absolute inset-y-0 end-0 pe-2 flex items-center pointer-events-none">
+                                            <span class="text-amber-700 text-xs font-mono font-bold">€</span>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="px-6 py-4 text-center">
                                     <button type="button" *ngIf="invoice()?.status === 'DRAFT'" (click)="removeEntry(i)" class="text-slate-400 hover:text-red-500 transition" [title]="'INVOICE_EDITOR.REMOVE_FROM_INVOICE' | translate">

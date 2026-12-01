@@ -20,4 +20,6 @@ public class InvoiceTimeEntryDTO {
     private InvoiceDossierServiceDTO invoiceDossierService;
     private int nbrOfMinutes;
     private BigDecimal price5min;
+    private Boolean isForfait;
+    private BigDecimal forfaitAmount;
 }

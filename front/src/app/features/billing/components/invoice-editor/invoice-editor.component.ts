@@ -75,12 +75,17 @@ export class InvoiceEditorComponent implements OnInit {
     }
 
     // Calculs
+    getEntryTotalHT(item: any): number {
+        if (item?.isForfait) {
+            return Number(item.forfaitAmount) || 0;
+        }
+        const minutes = item?.nbrOfMinutes || 0;
+        const price = item?.price5min || 0;
+        return (minutes / 5) * price;
+    }
+
     subtotalAmount = computed(() => {
-        return this.timeEntries().reduce((sum, item) => {
-            const minutes = item.nbrOfMinutes || 0;
-            const price = item.price5min || 0;
-            return sum + ((minutes / 5) * price);
-        }, 0);
+        return this.timeEntries().reduce((sum, item) => sum + this.getEntryTotalHT(item), 0);
     });
 
     taxAmount = computed(() => {
@@ -90,6 +95,16 @@ export class InvoiceEditorComponent implements OnInit {
     totalAmount = computed(() => {
         return this.subtotalAmount() + this.taxAmount();
     });
+
+    setEntryBillingMode(entry: any, isForfait: boolean) {
+        if (this.invoice()?.status !== 'DRAFT') return;
+        if (isForfait && (entry.forfaitAmount === null || entry.forfaitAmount === undefined)) {
+            const currentCalc = ((entry.nbrOfMinutes || 0) / 5) * (entry.price5min || 0);
+            entry.forfaitAmount = Math.round(currentCalc * 100) / 100;
+        }
+        entry.isForfait = isForfait;
+        this.onEntryChange();
+    }
 
     onEntryChange() {
         this.timeEntries.set([...this.timeEntries()]);
@@ -172,9 +187,14 @@ export class InvoiceEditorComponent implements OnInit {
                 };
 
                 this.invoiceService.update(updatedInvoice).subscribe({
-                    next: () => {
+                    next: (saved: any) => {
                         this.alertService.success('Facture mise à jour avec succès');
-                        this.router.navigate(['/home/billing']);
+                        const targetId = saved?.id ?? currentInvoice.id;
+                        if (targetId) {
+                            this.router.navigate(['/home/billing/preview', targetId]);
+                        } else {
+                            this.router.navigate(['/home/billing']);
+                        }
                     },
                     error: (err) => {
                         this.alertService.displayMessage('Erreur', 'Erreur lors de la sauvegarde de la facture', 'error');

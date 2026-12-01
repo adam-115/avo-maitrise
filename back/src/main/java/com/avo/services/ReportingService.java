@@ -346,13 +346,20 @@ public class ReportingService {
                     }
                     row.put("description", desc);
                     row.put("quantity", entry.getNbrOfMinutes() + " min");
-                    row.put("price", (entry.getPrice5min() != null ? entry.getPrice5min().toString() : "0") + " €");
-                    
+
                     BigDecimal entryTotal = BigDecimal.ZERO;
-                    if (entry.getPrice5min() != null) {
-                        entryTotal = entry.getPrice5min()
-                                .multiply(new BigDecimal(entry.getNbrOfMinutes()))
-                                .divide(new BigDecimal(5), 2, RoundingMode.HALF_UP);
+                    if (Boolean.TRUE.equals(entry.getIsForfait())) {
+                        row.put("price", "Forfait");
+                        if (entry.getForfaitAmount() != null) {
+                            entryTotal = entry.getForfaitAmount().setScale(2, RoundingMode.HALF_UP);
+                        }
+                    } else {
+                        row.put("price", (entry.getPrice5min() != null ? entry.getPrice5min().toString() : "0") + " €");
+                        if (entry.getPrice5min() != null) {
+                            entryTotal = entry.getPrice5min()
+                                    .multiply(new BigDecimal(entry.getNbrOfMinutes()))
+                                    .divide(new BigDecimal(5), 2, RoundingMode.HALF_UP);
+                        }
                     }
                     row.put("total", entryTotal.toString() + " €");
                     dataSourceList.add(row);
