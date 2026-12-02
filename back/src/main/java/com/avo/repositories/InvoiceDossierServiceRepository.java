@@ -60,4 +60,15 @@ public interface InvoiceDossierServiceRepository extends JpaRepository<InvoiceDo
     List<UnbilledDossierProjection> getUnbilledDossiersSummaryWithDates(@Param("statusList") List<InvoiceDossierServiceStatusEnum> statusList,
                                                                         @Param("startDate") java.util.Date startDate, 
                                                                         @Param("endDate") java.util.Date endDate);
+
+    @Query("SELECT i FROM InvoiceDossierService i " +
+           "LEFT JOIN FETCH i.dossier d " +
+           "LEFT JOIN FETCH i.invoiceTypeOfService t " +
+           "LEFT JOIN FETCH i.doneBy db " +
+           "LEFT JOIN FETCH i.createdBy cb " +
+           "WHERE (:lawyerId IS NULL OR db.id = :lawyerId OR (db IS NULL AND cb.id = :lawyerId)) " +
+           "AND (:status IS NULL OR i.status = :status) " +
+           "ORDER BY i.serviceDate DESC, i.creationDate DESC, i.id DESC")
+    List<InvoiceDossierService> findForTracking(@Param("lawyerId") Long lawyerId,
+                                                @Param("status") InvoiceDossierServiceStatusEnum status);
 }

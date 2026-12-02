@@ -65,6 +65,46 @@ export interface VatSummary {
     entries: VatEntry[];
 }
 
+export interface LawyerPrestationSummary {
+    lawyerId: number | null;
+    lawyerName: string;
+    prestationCount: number;
+    totalMinutes: number;
+    unbilledMinutes: number;
+    billedMinutes: number;
+    totalAmountHT: number;
+}
+
+export interface PrestationTrackingItem {
+    id: number;
+    serviceDate: string;
+    creationDate: string;
+    dossierId: number | null;
+    dossierRef: string;
+    dossierTitre: string;
+    clientName: string;
+    typeCode: string;
+    typeDescription: string;
+    info: string;
+    nbrOfMinutes: number;
+    amountHT: number;
+    status: string;
+    doneById: number | null;
+    doneByName: string | null;
+    createdById: number | null;
+    createdByName: string | null;
+}
+
+export interface PrestationTracking {
+    totalCount: number;
+    totalMinutes: number;
+    unbilledMinutes: number;
+    billedMinutes: number;
+    totalAmountHT: number;
+    byLawyer: LawyerPrestationSummary[];
+    items: PrestationTrackingItem[];
+}
+
 @Injectable({
     providedIn: 'root'
 })
@@ -155,5 +195,40 @@ export class BillingDashboardService {
         if (startDate) params = params.set('startDate', startDate);
         if (endDate) params = params.set('endDate', endDate);
         return this.http.get(`${this.apiUrl}/vat-summary/csv`, { params, responseType: 'blob' });
+    }
+
+    downloadVatSummaryPdf(startDate?: string, endDate?: string, regime: 'ISSUED' | 'PAID' = 'ISSUED', inline = false): Observable<Blob> {
+        let params = new HttpParams().set('regime', regime).set('inline', String(inline));
+        if (startDate) params = params.set('startDate', startDate);
+        if (endDate) params = params.set('endDate', endDate);
+        return this.http.get(`${this.apiUrl}/vat-summary/pdf`, { params, responseType: 'blob' });
+    }
+
+    getPrestationsTracking(filters: {
+        startDate?: string;
+        endDate?: string;
+        lawyerId?: number | null;
+        status?: string;
+    }): Observable<PrestationTracking> {
+        let params = new HttpParams();
+        if (filters.startDate) params = params.set('startDate', filters.startDate);
+        if (filters.endDate) params = params.set('endDate', filters.endDate);
+        if (filters.lawyerId) params = params.set('lawyerId', String(filters.lawyerId));
+        if (filters.status && filters.status !== 'ALL') params = params.set('status', filters.status);
+        return this.http.get<PrestationTracking>(`${this.apiUrl}/prestations-tracking`, { params });
+    }
+
+    downloadPrestationsTrackingCsv(filters: {
+        startDate?: string;
+        endDate?: string;
+        lawyerId?: number | null;
+        status?: string;
+    }): Observable<Blob> {
+        let params = new HttpParams();
+        if (filters.startDate) params = params.set('startDate', filters.startDate);
+        if (filters.endDate) params = params.set('endDate', filters.endDate);
+        if (filters.lawyerId) params = params.set('lawyerId', String(filters.lawyerId));
+        if (filters.status && filters.status !== 'ALL') params = params.set('status', filters.status);
+        return this.http.get(`${this.apiUrl}/prestations-tracking/csv`, { params, responseType: 'blob' });
     }
 }

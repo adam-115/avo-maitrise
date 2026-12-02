@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="vat_summary_report" pageWidth="595" pageHeight="842" columnWidth="535"
+              leftMargin="30" rightMargin="30" topMargin="28" bottomMargin="28"
+              whenNoDataType="AllSectionsNoDetail" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a001">
+
+    <style name="Base" isDefault="true" fontName="SansSerif" fontSize="8" forecolor="#334155"/>
+    <style name="HeaderTitle" fontName="SansSerif" fontSize="17" isBold="true" forecolor="#0F172A"/>
+    <style name="HeaderSubtitle" fontName="SansSerif" fontSize="9" isBold="true" forecolor="#4338CA"/>
+    <style name="CabinetName" fontName="SansSerif" fontSize="12" isBold="true" forecolor="#0F172A"/>
+    <style name="KpiTitle" fontName="SansSerif" fontSize="7" isBold="true" forecolor="#64748B"/>
+    <style name="KpiValue" fontName="SansSerif" fontSize="13" isBold="true" forecolor="#0F172A"/>
+    <style name="TableHeader" fontName="SansSerif" fontSize="8" isBold="true" forecolor="#FFFFFF" backcolor="#1E293B" vTextAlign="Middle"/>
+    <style name="TableCell" fontName="SansSerif" fontSize="8" forecolor="#1E293B" vTextAlign="Middle">
+        <box topPadding="4" leftPadding="4" bottomPadding="4" rightPadding="4">
+            <bottomPen lineWidth="0.5" lineColor="#E2E8F0"/>
+        </box>
+    </style>
+
+    <!-- Parameters -->
+    <parameter name="cabinetName" class="java.lang.String"/>
+    <parameter name="cabinetAddress" class="java.lang.String"/>
+    <parameter name="cabinetContact" class="java.lang.String"/>
+    <parameter name="cabinetVatNumber" class="java.lang.String"/>
+    <parameter name="logo" class="java.io.InputStream"/>
+    <parameter name="reportDate" class="java.lang.String"/>
+    <parameter name="periodText" class="java.lang.String"/>
+    <parameter name="regimeText" class="java.lang.String"/>
+    <parameter name="totalBaseHT" class="java.lang.String"/>
+    <parameter name="totalVatCollected" class="java.lang.String"/>
+    <parameter name="totalTTC" class="java.lang.String"/>
+    <parameter name="documentsSummary" class="java.lang.String"/>
+    <parameter name="rateBreakdownText" class="java.lang.String"/>
+
+    <!-- Detail Fields -->
+    <field name="issueDate" class="java.lang.String"/>
+    <field name="numeroFacture" class="java.lang.String"/>
+    <field name="docType" class="java.lang.String"/>
+    <field name="clientName" class="java.lang.String"/>
+    <field name="baseHT" class="java.lang.String"/>
+    <field name="vatInfo" class="java.lang.String"/>
+    <field name="totalTTC" class="java.lang.String"/>
+
+    <!-- Title & Executive Summary -->
+    <title>
+        <band height="260" splitType="Stretch">
+            <!-- Logo -->
+            <image scaleImage="RetainShape" hAlign="Left" vAlign="Top">
+                <reportElement x="0" y="0" width="115" height="44" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a002">
+                    <printWhenExpression><![CDATA[$P{logo} != null]]></printWhenExpression>
+                </reportElement>
+                <imageExpression><![CDATA[$P{logo}]]></imageExpression>
+            </image>
+
+            <!-- Cabinet Info (Left) -->
+            <textField textAdjust="StretchHeight">
+                <reportElement style="CabinetName" positionType="Float" x="0" y="48" width="235" height="16" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a003"/>
+                <textFieldExpression><![CDATA[$P{cabinetName} != null ? $P{cabinetName} : "Cabinet d'Avocats"]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement style="Base" positionType="Float" x="0" y="65" width="235" height="36" forecolor="#64748B" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a004"/>
+                <textFieldExpression><![CDATA[($P{cabinetAddress} != null ? $P{cabinetAddress} + "\n" : "") +
+($P{cabinetContact} != null ? $P{cabinetContact} + "\n" : "") +
+($P{cabinetVatNumber} != null && !$P{cabinetVatNumber}.isEmpty() ? "N° TVA : " + $P{cabinetVatNumber} : "")]]></textFieldExpression>
+            </textField>
+
+            <!-- Report Title & Metadata (Right) -->
+            <staticText>
+                <reportElement style="HeaderTitle" x="240" y="0" width="295" height="24" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a005"/>
+                <textElement textAlignment="Right" verticalAlignment="Top"/>
+                <text><![CDATA[RÉCAPITULATIF TVA COLLECTÉE]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderSubtitle" x="240" y="25" width="295" height="14" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a006"/>
+                <textElement textAlignment="Right"/>
+                <text><![CDATA[Rapport comptable détaillé — Factures & Notes de crédit]]></text>
+            </staticText>
+            <textField textAdjust="StretchHeight">
+                <reportElement style="Base" x="240" y="45" width="295" height="14" forecolor="#0F172A" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a007"/>
+                <textElement textAlignment="Right"><font isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Période : " + ($P{periodText} != null ? $P{periodText} : "")]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement style="Base" x="240" y="60" width="295" height="14" forecolor="#4338CA" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a008"/>
+                <textElement textAlignment="Right"><font isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Régime : " + ($P{regimeText} != null ? $P{regimeText} : "")]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement style="Base" x="240" y="75" width="295" height="14" forecolor="#64748B" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a009"/>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA["Édité le : " + ($P{reportDate} != null ? $P{reportDate} : "")]]></textFieldExpression>
+            </textField>
+
+            <!-- Divider -->
+            <line>
+                <reportElement positionType="Float" x="0" y="108" width="535" height="1" forecolor="#CBD5E1" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a010"/>
+            </line>
+
+            <!-- 4 KPI Cards -->
+            <!-- Card 1: Base HT -->
+            <rectangle radius="6">
+                <reportElement positionType="Float" x="0" y="118" width="128" height="48" backcolor="#F8FAFC" forecolor="#CBD5E1" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a011"/>
+            </rectangle>
+            <staticText>
+                <reportElement style="KpiTitle" positionType="Float" x="8" y="124" width="112" height="12" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a012"/>
+                <text><![CDATA[BASE HT NETTE]]></text>
+            </staticText>
+            <textField>
+                <reportElement style="KpiValue" positionType="Float" x="8" y="138" width="112" height="22" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a013"/>
+                <textFieldExpression><![CDATA[$P{totalBaseHT}]]></textFieldExpression>
+            </textField>
+
+            <!-- Card 2: TVA Collectée -->
+            <rectangle radius="6">
+                <reportElement positionType="Float" x="136" y="118" width="132" height="48" backcolor="#EEF2FF" forecolor="#818CF8" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a014"/>
+            </rectangle>
+            <staticText>
+                <reportElement style="KpiTitle" positionType="Float" x="144" y="124" width="116" height="12" forecolor="#4338CA" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a015"/>
+                <text><![CDATA[TVA COLLECTÉE NETTE]]></text>
+            </staticText>
+            <textField>
+                <reportElement style="KpiValue" positionType="Float" x="144" y="138" width="116" height="22" forecolor="#3730A3" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a016"/>
+                <textFieldExpression><![CDATA[$P{totalVatCollected}]]></textFieldExpression>
+            </textField>
+
+            <!-- Card 3: Total TTC -->
+            <rectangle radius="6">
+                <reportElement positionType="Float" x="276" y="118" width="128" height="48" backcolor="#ECFDF5" forecolor="#6EE7B7" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a017"/>
+            </rectangle>
+            <staticText>
+                <reportElement style="KpiTitle" positionType="Float" x="284" y="124" width="112" height="12" forecolor="#047857" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a018"/>
+                <text><![CDATA[TOTAL TTC NET]]></text>
+            </staticText>
+            <textField>
+                <reportElement style="KpiValue" positionType="Float" x="284" y="138" width="112" height="22" forecolor="#065F46" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a019"/>
+                <textFieldExpression><![CDATA[$P{totalTTC}]]></textFieldExpression>
+            </textField>
+
+            <!-- Card 4: Pièces -->
+            <rectangle radius="6">
+                <reportElement positionType="Float" x="412" y="118" width="123" height="48" backcolor="#F8FAFC" forecolor="#CBD5E1" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a020"/>
+            </rectangle>
+            <staticText>
+                <reportElement style="KpiTitle" positionType="Float" x="420" y="124" width="107" height="12" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a021"/>
+                <text><![CDATA[PIÈCES COMPTABILISÉES]]></text>
+            </staticText>
+            <textField textAdjust="StretchHeight">
+                <reportElement style="Base" positionType="Float" x="420" y="139" width="107" height="22" forecolor="#0F172A" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a022"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{documentsSummary}]]></textFieldExpression>
+            </textField>
+
+            <!-- Ventilation par taux de TVA -->
+            <staticText>
+                <reportElement positionType="Float" x="0" y="178" width="535" height="14" forecolor="#0F172A" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a023"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[VENTILATION PAR TAUX DE TVA]]></text>
+            </staticText>
+            <textField textAdjust="StretchHeight">
+                <reportElement positionType="Float" mode="Opaque" x="0" y="195" width="535" height="34" backcolor="#F8FAFC" forecolor="#1E293B" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a024"/>
+                <box topPadding="6" leftPadding="8" bottomPadding="6" rightPadding="8">
+                    <pen lineWidth="0.75" lineColor="#CBD5E1"/>
+                </box>
+                <textElement><font fontName="Monospaced" size="8"/></textElement>
+                <textFieldExpression><![CDATA[$P{rateBreakdownText}]]></textFieldExpression>
+            </textField>
+
+            <!-- Section Title for Journal -->
+            <staticText>
+                <reportElement positionType="Float" x="0" y="240" width="535" height="16" forecolor="#0F172A" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a025"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[JOURNAL DÉTAILLÉ DES FACTURES ET NOTES DE CRÉDIT]]></text>
+            </staticText>
+        </band>
+    </title>
+
+    <!-- Table Header -->
+    <columnHeader>
+        <band height="22" splitType="Stretch">
+            <staticText>
+                <reportElement style="TableHeader" mode="Opaque" x="0" y="0" width="55" height="22" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a030"/>
+                <box leftPadding="4"/>
+                <text><![CDATA[Date]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="TableHeader" mode="Opaque" x="55" y="0" width="100" height="22" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a031"/>
+                <box leftPadding="4"/>
+                <text><![CDATA[N° Document]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="TableHeader" mode="Opaque" x="155" y="0" width="55" height="22" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a032"/>
+                <box leftPadding="4"/>
+                <text><![CDATA[Type]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="TableHeader" mode="Opaque" x="210" y="0" width="125" height="22" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a033"/>
+                <box leftPadding="4"/>
+                <text><![CDATA[Client / Destinataire]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="TableHeader" mode="Opaque" x="335" y="0" width="68" height="22" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a034"/>
+                <box rightPadding="4"/>
+                <textElement textAlignment="Right"/>
+                <text><![CDATA[Base HT]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="TableHeader" mode="Opaque" x="403" y="0" width="64" height="22" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a035"/>
+                <box rightPadding="4"/>
+                <textElement textAlignment="Right"/>
+                <text><![CDATA[TVA]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="TableHeader" mode="Opaque" x="467" y="0" width="68" height="22" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a036"/>
+                <box rightPadding="4"/>
+                <textElement textAlignment="Right"/>
+                <text><![CDATA[Total TTC]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <!-- Detail Rows -->
+    <detail>
+        <band height="20" splitType="Stretch">
+            <textField textAdjust="StretchHeight">
+                <reportElement style="TableCell" stretchType="ElementGroupHeight" x="0" y="0" width="55" height="20" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a040"/>
+                <textFieldExpression><![CDATA[$F{issueDate}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement style="TableCell" stretchType="ElementGroupHeight" x="55" y="0" width="100" height="20" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a041"/>
+                <textElement><font isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$F{numeroFacture}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement style="TableCell" stretchType="ElementGroupHeight" x="155" y="0" width="55" height="20" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a042"/>
+                <textFieldExpression><![CDATA[$F{docType}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement style="TableCell" stretchType="ElementGroupHeight" x="210" y="0" width="125" height="20" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a043"/>
+                <textFieldExpression><![CDATA[$F{clientName}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement style="TableCell" stretchType="ElementGroupHeight" x="335" y="0" width="68" height="20" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a044"/>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA[$F{baseHT}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement style="TableCell" stretchType="ElementGroupHeight" x="403" y="0" width="64" height="20" forecolor="#3730A3" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a045"/>
+                <textElement textAlignment="Right"><font isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$F{vatInfo}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight">
+                <reportElement style="TableCell" stretchType="ElementGroupHeight" x="467" y="0" width="68" height="20" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a046"/>
+                <textElement textAlignment="Right"><font isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$F{totalTTC}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+
+    <!-- Page Footer (must appear before summary in JRXML XSD) -->
+    <pageFooter>
+        <band height="20">
+            <staticText>
+                <reportElement x="0" y="4" width="430" height="14" forecolor="#94A3B8" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a060"/>
+                <textElement><font size="7"/></textElement>
+                <text><![CDATA[Document généré pour la comptabilité — Les notes de crédit (avoirs) sont déduites et les débours 0 % exclus de la TVA.]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="435" y="4" width="65" height="14" forecolor="#64748B" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a061"/>
+                <textElement textAlignment="Right"><font size="7" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Page " + $V{PAGE_NUMBER} + " / "]]></textFieldExpression>
+            </textField>
+            <textField evaluationTime="Report">
+                <reportElement x="500" y="4" width="35" height="14" forecolor="#64748B" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a062"/>
+                <textElement textAlignment="Left"><font size="7" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+    <!-- Summary Total Row -->
+    <summary>
+        <band height="28" splitType="Stretch">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="4" width="535" height="22" backcolor="#F1F5F9" forecolor="#94A3B8" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a050"/>
+            </rectangle>
+            <staticText>
+                <reportElement x="6" y="4" width="320" height="22" forecolor="#0F172A" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a051"/>
+                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[TOTAL NET PÉRIODE (après déduction des notes de crédit)]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="335" y="4" width="68" height="22" forecolor="#0F172A" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a052"/>
+                <box rightPadding="4"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{totalBaseHT}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="403" y="4" width="64" height="22" forecolor="#3730A3" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a053"/>
+                <box rightPadding="4"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{totalVatCollected}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="467" y="4" width="68" height="22" forecolor="#065F46" uuid="e8b12a10-4f93-4e21-9b30-1c56d9f1a054"/>
+                <box rightPadding="4"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{totalTTC}]]></textFieldExpression>
+            </textField>
+        </band>
+    </summary>
+</jasperReport>

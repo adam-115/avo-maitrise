@@ -237,6 +237,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/billing/components/vat-summary/vat-summary.component').then(m => m.VatSummaryComponent)
       },
       {
+        path: 'billing/prestations-tracking',
+        loadComponent: () => import('./features/billing/components/prestations-tracking/prestations-tracking.component').then(m => m.PrestationsTrackingComponent)
+      },
+      {
         path: 'test',
         loadComponent: () => import('./test/test').then(m => m.Test),
       },

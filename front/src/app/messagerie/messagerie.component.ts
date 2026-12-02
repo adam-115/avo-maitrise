@@ -81,6 +81,13 @@ export class MessagerieComponent implements OnInit {
       if (params['oauthError']) {
         this.errorMessage.set(`Erreur de connexion OAuth2 : ${params['oauthError']}`);
       }
+      if (params['openImap']) {
+        this.showImapForm = true;
+        const preset = params['openImap'];
+        if (preset === 'ovh' || preset === 'gmail' || preset === 'outlook' || preset === 'infomaniak') {
+          this.applyImapPreset(preset);
+        }
+      }
     });
 
     this.loadProvidersStatus();

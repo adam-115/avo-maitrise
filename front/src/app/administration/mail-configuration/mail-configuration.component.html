@@ -277,7 +277,53 @@
       </div>
     </div>
 
+    <!-- OVH MX Plan & Boîtes IMAP (sans OAuth2) -->
+    <div class="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">OVH MX Plan &amp; Boîtes IMAP (sans OAuth2)</h2>
+          <p class="text-xs text-slate-500">
+            Aucune clé OAuth2 n'est nécessaire pour OVH MX Plan. Activez simplement le module ci-dessus, enregistrez, puis connectez chaque boîte depuis <b>Messagerie</b>.
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+          Prêt à l'emploi ✓
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-500 uppercase text-[10px]">Serveur IMAP (OVH MX Plan)</p>
+          <p class="font-mono font-bold text-slate-900 mt-1">ssl0.ovh.net</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-500 uppercase text-[10px]">Port &amp; Sécurité</p>
+          <p class="font-mono font-bold text-slate-900 mt-1">993 — SSL/TLS activé</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-500 uppercase text-[10px]">Identifiant &amp; Mot de passe</p>
+          <p class="font-semibold text-slate-800 mt-1">Adresse e-mail complète + mot de passe OVH</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <p class="text-xs text-slate-500">
+          Les mots de passe IMAP sont testés avant enregistrement puis chiffrés en base (<b>AES-256-GCM</b>).
+        </p>
+        <button *ngIf="config.enabled" type="button" (click)="openMessagerieOvh()"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors">
+          Connecter une boîte OVH MX Plan →
+        </button>
+      </div>
+    </div>
+
     <!-- Barre d'enregistrement -->
+    <div *ngIf="errorMessage()" class="bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3 rounded-xl">
+      {{ errorMessage() }}
+    </div>
+    <div *ngIf="successMessage()" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 rounded-xl">
+      {{ successMessage() }}
+    </div>
     <div class="flex items-center justify-end gap-3">
       <button type="button" (click)="goBack()"
         class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold hover:bg-slate-200 cursor-pointer">

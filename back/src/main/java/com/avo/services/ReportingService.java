@@ -267,6 +267,109 @@ public class ReportingService {
         }
     }
 
+    public byte[] generateVatSummaryPdf(com.avo.dtos.VatSummaryDTO summary) {
+        try {
+            CabinetProfileDTO cabinetProfile = cabinetProfileService.getProfile();
+            InputStream reportStream = new ClassPathResource("report/templates/vat_summary_report.jrxml").getInputStream();
+            JasperReport jasperReport = JasperCompileManager.compileReport(reportStream);
+
+            String currency = "€";
+            if (cabinetProfile != null && cabinetProfile.getCurrency() != null) {
+                switch (cabinetProfile.getCurrency()) {
+                    case "EUR" -> currency = "€";
+                    case "USD" -> currency = "$";
+                    default -> currency = cabinetProfile.getCurrency();
+                }
+            }
+
+            DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            String periodText = (summary.getStartDate() != null ? "Du " + summary.getStartDate().format(dtf) : "Depuis le début")
+                    + (summary.getEndDate() != null ? " au " + summary.getEndDate().format(dtf) : " jusqu'à aujourd'hui");
+            String regimeText = "PAID".equalsIgnoreCase(summary.getRegime())
+                    ? "TVA sur les encaissements (Factures payées)"
+                    : "TVA sur les débits (Factures émises)";
+
+            Map<String, Object> parameters = new HashMap<>();
+            parameters.put("cabinetName", cabinetProfile != null && cabinetProfile.getName() != null ? cabinetProfile.getName() : "Cabinet d'Avocats");
+            parameters.put("cabinetAddress", cabinetProfile != null && cabinetProfile.getAddress() != null ? cabinetProfile.getAddress() : "");
+            String phone = cabinetProfile != null && cabinetProfile.getPhone() != null ? cabinetProfile.getPhone() : "";
+            String email = cabinetProfile != null && cabinetProfile.getEmail() != null ? cabinetProfile.getEmail() : "";
+            parameters.put("cabinetContact", (!phone.isEmpty() ? "Tél : " + phone : "") + (!phone.isEmpty() && !email.isEmpty() ? " | " : "") + (!email.isEmpty() ? "Email : " + email : ""));
+            parameters.put("cabinetVatNumber", cabinetProfile != null && cabinetProfile.getVatNumber() != null ? cabinetProfile.getVatNumber() : "");
+            if (cabinetProfile != null && cabinetProfile.getLogo() != null && cabinetProfile.getLogo().length > 0) {
+                parameters.put("logo", new java.io.ByteArrayInputStream(cabinetProfile.getLogo()));
+            }
+            parameters.put("reportDate", LocalDate.now().format(dtf));
+            parameters.put("periodText", periodText);
+            parameters.put("regimeText", regimeText);
+            parameters.put("totalBaseHT", formatCurrencyFr(summary.getTotalBaseHT(), currency));
+            parameters.put("totalVatCollected", formatCurrencyFr(summary.getTotalVatCollected(), currency));
+            parameters.put("totalTTC", formatCurrencyFr(summary.getTotalTTC(), currency));
+            parameters.put("documentsSummary", summary.getTotalInvoicesCount() + " fact. · " + summary.getTotalCreditNotesCount() + " avoir(s)");
+
+            StringBuilder rateSb = new StringBuilder();
+            if (summary.getByRate() == null || summary.getByRate().isEmpty()) {
+                rateSb.append("Aucune facture ou note de crédit sur la période sélectionnée.");
+            } else {
+                rateSb.append(String.format("%-12s | %-8s | %16s | %16s | %16s", "Taux TVA", "Pièces", "Base HT nette", "TVA collectée", "Total TTC net"));
+                rateSb.append("\n-------------------------------------------------------------------------------");
+                for (com.avo.dtos.VatSummaryDTO.VatRateBreakdownDTO r : summary.getByRate()) {
+                    rateSb.append("\n").append(String.format("%-12s | %-8d | %16s | %16s | %16s",
+                            (r.getTaxRate() != null ? r.getTaxRate().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO) + " %",
+                            r.getDocumentCount(),
+                            formatCurrencyFr(r.getBaseHT(), currency),
+                            formatCurrencyFr(r.getVatAmount(), currency),
+                            formatCurrencyFr(r.getTotalTTC(), currency)));
+                }
+            }
+            parameters.put("rateBreakdownText", rateSb.toString());
+
+            List<Map<String, ?>> rows = new ArrayList<>();
+            if (summary.getEntries() != null) {
+                for (com.avo.dtos.VatSummaryDTO.VatEntryDTO e : summary.getEntries()) {
+                    Map<String, Object> row = new HashMap<>();
+                    row.put("issueDate", e.getIssueDate() != null ? e.getIssueDate().format(dtf) : "—");
+                    String num = e.getNumeroFacture() != null && !e.getNumeroFacture().isBlank() ? e.getNumeroFacture() : ("#" + e.getInvoiceId());
+                    if (e.getDossierRef() != null && !e.getDossierRef().isBlank()) {
+                        num += "\n" + e.getDossierRef();
+                    }
+                    row.put("numeroFacture", num);
+                    row.put("docType", "CREDIT_NOTE".equalsIgnoreCase(e.getInvoiceType()) ? "Avoir" : "Facture");
+                    row.put("clientName", e.getClientName() != null ? e.getClientName() : "—");
+                    row.put("baseHT", formatCurrencyFr(e.getBaseHT(), currency));
+                    String rateStr = e.getTaxRate() != null ? e.getTaxRate().stripTrailingZeros().toPlainString() + "%" : "0%";
+                    row.put("vatInfo", formatCurrencyFr(e.getVatAmount(), currency) + "\n(" + rateStr + ")");
+                    row.put("totalTTC", formatCurrencyFr(e.getTotalTTC(), currency));
+                    rows.add(row);
+                }
+            }
+
+            if (rows.isEmpty()) {
+                Map<String, Object> empty = new HashMap<>();
+                empty.put("issueDate", "—");
+                empty.put("numeroFacture", "—");
+                empty.put("docType", "—");
+                empty.put("clientName", "Aucune pièce sur cette période");
+                empty.put("baseHT", "0,00 " + currency);
+                empty.put("vatInfo", "0,00 " + currency);
+                empty.put("totalTTC", "0,00 " + currency);
+                rows.add(empty);
+            }
+
+            JRMapCollectionDataSource dataSource = new JRMapCollectionDataSource(rows);
+            JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parameters, dataSource);
+            return JasperExportManager.exportReportToPdf(jasperPrint);
+        } catch (Exception e) {
+            log.error("Failed to generate VAT summary PDF", e);
+            throw new RuntimeException("Error generating VAT summary PDF", e);
+        }
+    }
+
+    private String formatCurrencyFr(BigDecimal val, String currency) {
+        BigDecimal safe = val != null ? val.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        return safe.toPlainString().replace('.', ',') + " " + currency;
+    }
+
     public byte[] generateBulkInvoicePdf(List<Long> invoiceIds) {
         try {
             log.info("[ENTER] generateBulkInvoicePdf for invoices: {}", invoiceIds);

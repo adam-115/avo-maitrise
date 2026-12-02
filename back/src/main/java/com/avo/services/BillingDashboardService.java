@@ -387,4 +387,155 @@ public class BillingDashboardService {
         }
         return cleaned;
     }
+
+    public com.avo.dtos.PrestationTrackingDTO getPrestationTracking(java.time.LocalDate startDate,
+                                                                    java.time.LocalDate endDate,
+                                                                    Long lawyerId,
+                                                                    String statusStr) {
+        InvoiceDossierServiceStatusEnum statusEnum = null;
+        if (statusStr != null && !statusStr.isBlank() && !"ALL".equalsIgnoreCase(statusStr)) {
+            try {
+                statusEnum = InvoiceDossierServiceStatusEnum.valueOf(statusStr.trim().toUpperCase());
+            } catch (IllegalArgumentException ignored) {}
+        }
+
+        List<com.avo.entities.InvoiceDossierService> all = invoiceDossierServiceRepository.findForTracking(lawyerId, statusEnum);
+
+        long totalCount = 0;
+        long totalMinutes = 0;
+        long unbilledMinutes = 0;
+        long billedMinutes = 0;
+        java.math.BigDecimal totalAmountHT = java.math.BigDecimal.ZERO;
+
+        java.util.Map<String, com.avo.dtos.PrestationTrackingDTO.LawyerPrestationSummaryDTO> lawyerMap = new java.util.LinkedHashMap<>();
+        List<com.avo.dtos.PrestationTrackingDTO.PrestationTrackingItemDTO> items = new java.util.ArrayList<>();
+
+        for (com.avo.entities.InvoiceDossierService s : all) {
+            java.time.LocalDate effDate = s.getServiceDate();
+            if (effDate == null && s.getCreationDate() != null) {
+                effDate = s.getCreationDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+            }
+            if (startDate != null && (effDate == null || effDate.isBefore(startDate))) continue;
+            if (endDate != null && (effDate == null || effDate.isAfter(endDate))) continue;
+
+            int mins = s.getNbrOfMinutes();
+            java.math.BigDecimal price5 = (s.getInvoiceTypeOfService() != null && s.getInvoiceTypeOfService().getPrice5min() != null)
+                    ? s.getInvoiceTypeOfService().getPrice5min()
+                    : java.math.BigDecimal.ZERO;
+            java.math.BigDecimal amt = price5.multiply(java.math.BigDecimal.valueOf(mins))
+                    .divide(java.math.BigDecimal.valueOf(5), 2, java.math.RoundingMode.HALF_UP);
+
+            boolean isBilled = InvoiceDossierServiceStatusEnum.FACTUREE.equals(s.getStatus());
+            boolean isUnbilled = InvoiceDossierServiceStatusEnum.A_FACTURE.equals(s.getStatus());
+
+            totalCount++;
+            totalMinutes += mins;
+            if (isBilled) billedMinutes += mins;
+            if (isUnbilled) unbilledMinutes += mins;
+            totalAmountHT = totalAmountHT.add(amt);
+
+            com.avo.entities.AppUser actor = s.getDoneBy() != null ? s.getDoneBy() : s.getCreatedBy();
+            Long actorId = actor != null ? actor.getId() : null;
+            String actorName = formatAppUserName(actor);
+            String actorKey = actorId != null ? ("ID_" + actorId) : "UNASSIGNED";
+
+            com.avo.dtos.PrestationTrackingDTO.LawyerPrestationSummaryDTO lBucket = lawyerMap.computeIfAbsent(
+                    actorKey,
+                    k -> new com.avo.dtos.PrestationTrackingDTO.LawyerPrestationSummaryDTO(
+                            actorId, actorName, 0L, 0L, 0L, 0L, java.math.BigDecimal.ZERO)
+            );
+            lBucket.setPrestationCount(lBucket.getPrestationCount() + 1);
+            lBucket.setTotalMinutes(lBucket.getTotalMinutes() + mins);
+            if (isUnbilled) lBucket.setUnbilledMinutes(lBucket.getUnbilledMinutes() + mins);
+            if (isBilled) lBucket.setBilledMinutes(lBucket.getBilledMinutes() + mins);
+            lBucket.setTotalAmountHT(lBucket.getTotalAmountHT().add(amt));
+
+            String clientName = "Inconnu";
+            if (s.getDossier() != null && s.getDossier().getClient() != null) {
+                ClientEntity c = s.getDossier().getClient();
+                if (c instanceof ClientPersonnePhysique pp) {
+                    clientName = ((pp.getNom() != null ? pp.getNom() : "") + " " + (pp.getPrenom() != null ? pp.getPrenom() : "")).trim();
+                } else if (c instanceof ClientMoral cm) {
+                    clientName = cm.getNomCommercial() != null ? cm.getNomCommercial() : "";
+                } else if (c instanceof Association a) {
+                    clientName = a.getNom() != null ? a.getNom() : "";
+                } else if (c instanceof Institution inst) {
+                    clientName = inst.getNom() != null ? inst.getNom() : "";
+                }
+            }
+
+            items.add(new com.avo.dtos.PrestationTrackingDTO.PrestationTrackingItemDTO(
+                    s.getId(),
+                    effDate,
+                    s.getCreationDate(),
+                    s.getDossier() != null ? s.getDossier().getId() : null,
+                    s.getDossier() != null ? s.getDossier().getReferenceInterne() : "",
+                    s.getDossier() != null ? s.getDossier().getTitre() : "",
+                    clientName,
+                    s.getInvoiceTypeOfService() != null ? s.getInvoiceTypeOfService().getCode() : "",
+                    s.getInvoiceTypeOfService() != null ? s.getInvoiceTypeOfService().getDescription() : "",
+                    s.getInfo() != null ? s.getInfo() : "",
+                    mins,
+                    amt,
+                    s.getStatus() != null ? s.getStatus().name() : "",
+                    s.getDoneBy() != null ? s.getDoneBy().getId() : null,
+                    s.getDoneBy() != null ? formatAppUserName(s.getDoneBy()) : null,
+                    s.getCreatedBy() != null ? s.getCreatedBy().getId() : null,
+                    s.getCreatedBy() != null ? formatAppUserName(s.getCreatedBy()) : null
+            ));
+        }
+
+        List<com.avo.dtos.PrestationTrackingDTO.LawyerPrestationSummaryDTO> byLawyer = new java.util.ArrayList<>(lawyerMap.values());
+        byLawyer.sort((a, b) -> Long.compare(b.getTotalMinutes(), a.getTotalMinutes()));
+
+        return new com.avo.dtos.PrestationTrackingDTO(
+                totalCount,
+                totalMinutes,
+                unbilledMinutes,
+                billedMinutes,
+                totalAmountHT.setScale(2, java.math.RoundingMode.HALF_UP),
+                byLawyer,
+                items
+        );
+    }
+
+    public byte[] exportPrestationTrackingCsv(java.time.LocalDate startDate,
+                                              java.time.LocalDate endDate,
+                                              Long lawyerId,
+                                              String statusStr) {
+        com.avo.dtos.PrestationTrackingDTO data = getPrestationTracking(startDate, endDate, lawyerId, statusStr);
+        StringBuilder sb = new StringBuilder();
+        sb.append('\uFEFF');
+        sb.append("Suivi des prestations par avocat\r\n");
+        sb.append("Période;")
+          .append(startDate != null ? startDate.toString() : "Début")
+          .append(" au ")
+          .append(endDate != null ? endDate.toString() : "Aujourd'hui")
+          .append("\r\n\r\n");
+
+        sb.append("Date prestation;Avocat (Réalisé par);Saisi par;Réf. Dossier;Dossier;Client;Code;Type de prestation;Détails;Durée (min);Montant HT;Statut\r\n");
+        for (com.avo.dtos.PrestationTrackingDTO.PrestationTrackingItemDTO item : data.getItems()) {
+            sb.append(item.getServiceDate() != null ? item.getServiceDate().toString() : "").append(';')
+              .append(escapeCsv(item.getDoneByName() != null ? item.getDoneByName() : (item.getCreatedByName() != null ? item.getCreatedByName() : "Non attribué"))).append(';')
+              .append(escapeCsv(item.getCreatedByName())).append(';')
+              .append(escapeCsv(item.getDossierRef())).append(';')
+              .append(escapeCsv(item.getDossierTitre())).append(';')
+              .append(escapeCsv(item.getClientName())).append(';')
+              .append(escapeCsv(item.getTypeCode())).append(';')
+              .append(escapeCsv(item.getTypeDescription())).append(';')
+              .append(escapeCsv(item.getInfo())).append(';')
+              .append(item.getNbrOfMinutes()).append(';')
+              .append(formatDecimalFr(item.getAmountHT())).append(';')
+              .append(escapeCsv(item.getStatus())).append("\r\n");
+        }
+        return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private String formatAppUserName(com.avo.entities.AppUser user) {
+        if (user == null) return "Non attribué";
+        String full = ((user.getFirstName() != null ? user.getFirstName() : "") + " " +
+                (user.getLastName() != null ? user.getLastName() : "")).trim();
+        if (!full.isEmpty()) return full;
+        return user.getUsername() != null ? user.getUsername() : (user.getEmail() != null ? user.getEmail() : "Utilisateur #" + user.getId());
+    }
 }

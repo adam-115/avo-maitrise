@@ -214,6 +214,17 @@
                     <span>Notes de frais avocats</span>
                 </a>
 
+                <!-- Suivi des prestations par avocat -->
+                <a (click)="navigateToPrestationsTracking()"
+                    [ngClass]="activeRoute === 'billing/prestations-tracking' ? 'nav-item-active' : 'nav-item-idle'"
+                    class="nav-item group">
+                    <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"
+                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Suivi des prestations</span>
+                </a>
+
                 <!-- Conformité AML -->
                 <a (click)="navigateToAmlCompliance()"
                     [ngClass]="activeRoute === paths.AML_COMPLIANCE ? 'nav-item-active' : 'nav-item-idle'"

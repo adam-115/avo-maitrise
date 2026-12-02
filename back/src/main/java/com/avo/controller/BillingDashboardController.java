@@ -14,9 +14,12 @@ import java.util.Map;
 public class BillingDashboardController {
 
     private final BillingDashboardService billingDashboardService;
+    private final com.avo.services.ReportingService reportingService;
 
-    public BillingDashboardController(BillingDashboardService billingDashboardService) {
+    public BillingDashboardController(BillingDashboardService billingDashboardService,
+                                      com.avo.services.ReportingService reportingService) {
         this.billingDashboardService = billingDashboardService;
+        this.reportingService = reportingService;
     }
 
     @GetMapping("/active-clients-count")
@@ -121,6 +124,45 @@ public class BillingDashboardController {
             @RequestParam(required = false, defaultValue = "ISSUED") String regime) {
         byte[] csv = billingDashboardService.exportVatSummaryCsv(startDate, endDate, regime);
         String filename = "recap-tva-" + (startDate != null ? startDate : "all") + "_" + (endDate != null ? endDate : "now") + ".csv";
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(csv);
+    }
+
+    @GetMapping("/vat-summary/pdf")
+    public ResponseEntity<byte[]> exportVatSummaryPdf(
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate,
+            @RequestParam(required = false, defaultValue = "ISSUED") String regime,
+            @RequestParam(required = false, defaultValue = "false") boolean inline) {
+        com.avo.dtos.VatSummaryDTO summary = billingDashboardService.getVatSummary(startDate, endDate, regime);
+        byte[] pdf = reportingService.generateVatSummaryPdf(summary);
+        String filename = "recap-tva-" + (startDate != null ? startDate : "all") + "_" + (endDate != null ? endDate : "now") + ".pdf";
+        String disposition = (inline ? "inline" : "attachment") + "; filename=\"" + filename + "\"";
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, disposition)
+                .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+                .body(pdf);
+    }
+
+    @GetMapping("/prestations-tracking")
+    public ResponseEntity<com.avo.dtos.PrestationTrackingDTO> getPrestationsTracking(
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate,
+            @RequestParam(required = false) Long lawyerId,
+            @RequestParam(required = false) String status) {
+        return ResponseEntity.ok(billingDashboardService.getPrestationTracking(startDate, endDate, lawyerId, status));
+    }
+
+    @GetMapping("/prestations-tracking/csv")
+    public ResponseEntity<byte[]> exportPrestationsTrackingCsv(
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate,
+            @RequestParam(required = false) Long lawyerId,
+            @RequestParam(required = false) String status) {
+        byte[] csv = billingDashboardService.exportPrestationTrackingCsv(startDate, endDate, lawyerId, status);
+        String filename = "suivi-prestations-" + (startDate != null ? startDate : "all") + "_" + (endDate != null ? endDate : "now") + ".csv";
         return ResponseEntity.ok()
                 .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=UTF-8"))

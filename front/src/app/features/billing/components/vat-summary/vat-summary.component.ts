@@ -21,6 +21,7 @@ export class VatSummaryComponent implements OnInit {
   vatRegime = signal<'ISSUED' | 'PAID'>('ISSUED');
   isLoading = signal<boolean>(true);
   isExportingCsv = signal<boolean>(false);
+  isExportingPdf = signal<boolean>(false);
   cabinetCurrency = signal<string>('€');
   cabinetName = signal<string>('');
   cabinetVatNumber = signal<string>('');
@@ -144,7 +145,33 @@ export class VatSummaryComponent implements OnInit {
   }
 
   printPage(): void {
-    window.print();
+    this.exportPdf(true);
+  }
+
+  exportPdf(inline = false): void {
+    if (this.isExportingPdf()) return;
+    this.isExportingPdf.set(true);
+    const sDate = this.startDate() || undefined;
+    const eDate = this.endDate() || undefined;
+    this.dashboardService.downloadVatSummaryPdf(sDate, eDate, this.vatRegime(), inline).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        if (inline) {
+          window.open(url, '_blank');
+        } else {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `recap-tva-${sDate || 'all'}_${eDate || 'now'}.pdf`;
+          a.click();
+          window.URL.revokeObjectURL(url);
+        }
+        this.isExportingPdf.set(false);
+      },
+      error: (err) => {
+        console.error('Error exporting VAT PDF', err);
+        this.isExportingPdf.set(false);
+      }
+    });
   }
 
   getStatusLabel(status: string): string {

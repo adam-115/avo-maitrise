@@ -114,6 +114,8 @@ export class Home implements OnInit, OnDestroy {
       this.activeRoute = NavigationService.CRM;
     } else if (url.includes('/home/' + NavigationService.MODEL)) {
       this.activeRoute = NavigationService.MODEL;
+    } else if (url.includes('/home/billing/prestations-tracking')) {
+      this.activeRoute = 'billing/prestations-tracking';
     } else if (url.includes('/home/billing/vat-summary')) {
       this.activeRoute = 'billing/vat-summary';
     } else if (url.includes('/home/billing/reimbursements')) {
@@ -141,6 +143,7 @@ export class Home implements OnInit, OnDestroy {
       case NavigationService.BILLING_DASHBOARD: return 'Tableau de Bord Financier';
       case 'billing/vat-summary': return 'Récapitulatif TVA collectée';
       case 'billing/reimbursements': return 'Notes de frais avocats';
+      case 'billing/prestations-tracking': return 'Suivi des prestations';
       case NavigationService.MODEL: return 'Bibliothèque de Modèles & GED';
       case NavigationService.AML_COMPLIANCE: return 'Conformité AML / KYC';
       case NavigationService.CLIENT_DILIGENCE_STATUS_LIST: return 'Suivi des Diligences';
@@ -244,6 +247,12 @@ export class Home implements OnInit, OnDestroy {
   navigateToExpenseReimbursements() {
     this.router.navigateByUrl(NavigationService.HOME + '/billing/reimbursements');
     this.activeRoute = 'billing/reimbursements';
+    this.isSidebarOpen = false;
+  }
+
+  navigateToPrestationsTracking() {
+    this.router.navigateByUrl(NavigationService.HOME + '/billing/prestations-tracking');
+    this.activeRoute = 'billing/prestations-tracking';
     this.isSidebarOpen = false;
   }
 

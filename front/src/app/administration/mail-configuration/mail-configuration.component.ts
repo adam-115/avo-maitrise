@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { MailIntegrationConfig, MailIntegrationService } from '../../services/mail-integration.service';
 import { MailIntegrationStatusService } from '../../services/mail-integration-status.service';
+import { AlertService } from '../../services/alert-service';
 
 @Component({
   selector: 'app-mail-configuration',
@@ -14,6 +15,7 @@ import { MailIntegrationStatusService } from '../../services/mail-integration-st
 export class MailConfigurationComponent implements OnInit {
   private mailService = inject(MailIntegrationService);
   private statusService = inject(MailIntegrationStatusService);
+  private alertService = inject(AlertService);
   private router = inject(Router);
 
   isLoading = signal(false);
@@ -76,11 +78,15 @@ export class MailConfigurationComponent implements OnInit {
         };
         this.statusService.checkStatus();
         this.isSaving.set(false);
-        this.successMessage.set('Configuration enregistrée et appliquée à chaud (aucun redémarrage requis).');
+        const msg = 'Configuration enregistrée et appliquée à chaud (aucun redémarrage requis).';
+        this.successMessage.set(msg);
+        this.alertService.success(msg);
       },
       error: err => {
         this.isSaving.set(false);
-        this.errorMessage.set(err?.error?.message || 'Erreur lors de la sauvegarde de la configuration.');
+        const msg = err?.error?.message || err?.error?.error || err?.message || `Erreur HTTP ${err?.status || ''} lors de la sauvegarde.`;
+        this.errorMessage.set(msg);
+        this.alertService.displayMessage('Erreur de sauvegarde', msg, 'error');
       }
     });
   }
@@ -100,5 +106,9 @@ export class MailConfigurationComponent implements OnInit {
 
   openMessagerie(): void {
     this.router.navigate(['/home/messagerie']);
+  }
+
+  openMessagerieOvh(): void {
+    this.router.navigate(['/home/messagerie'], { queryParams: { openImap: 'ovh' } });
   }
 }

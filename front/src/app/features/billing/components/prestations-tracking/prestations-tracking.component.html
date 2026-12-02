@@ -1,0 +1,305 @@
+<div class="p-4 sm:p-6 lg:p-8 bg-slate-50/50 min-h-screen space-y-6">
+
+  <!-- Header -->
+  <div class="relative overflow-hidden rounded-3xl bg-white border-2 border-slate-300 shadow-sm p-6 sm:p-7">
+    <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-indigo-600 via-cyan-600 to-emerald-600"></div>
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-700 mb-1.5">
+          <a [routerLink]="['/home/billing/dashboard']" class="hover:underline">Facturation</a>
+          <span class="text-slate-300">/</span>
+          <span class="text-slate-600">Suivi des prestations</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Suivi des prestations par avocat</h1>
+        <p class="text-sm text-slate-500 mt-1">
+          Visualisez en temps réel qui a presté quoi, sur quel dossier et quand, avec le temps valorisé par avocat.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a [routerLink]="['/home/billing/dashboard']"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border-2 border-slate-300 hover:bg-slate-50">
+          ← Tableau de bord
+        </a>
+        <button type="button" (click)="exportCsv()" [disabled]="isExportingCsv() || isLoading()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 shadow-sm cursor-pointer">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>{{ isExportingCsv() ? 'Export...' : 'Exporter CSV (Excel)' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="rounded-2xl bg-white border-2 border-slate-300 p-5 shadow-xs space-y-4">
+    <!-- Raccourcis période -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" (click)="setPeriodPreset('TODAY')"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+        [ngClass]="activePreset() === 'TODAY' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'">
+        Aujourd'hui
+      </button>
+      <button type="button" (click)="setPeriodPreset('THIS_WEEK')"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+        [ngClass]="activePreset() === 'THIS_WEEK' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'">
+        Cette semaine
+      </button>
+      <button type="button" (click)="setPeriodPreset('THIS_MONTH')"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+        [ngClass]="activePreset() === 'THIS_MONTH' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'">
+        Ce mois
+      </button>
+      <button type="button" (click)="setPeriodPreset('LAST_MONTH')"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+        [ngClass]="activePreset() === 'LAST_MONTH' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'">
+        Mois dernier
+      </button>
+      <button type="button" (click)="setPeriodPreset('THIS_QUARTER')"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+        [ngClass]="activePreset() === 'THIS_QUARTER' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'">
+        Ce trimestre
+      </button>
+      <button type="button" (click)="setPeriodPreset('ALL')"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+        [ngClass]="activePreset() === 'ALL' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'">
+        Tout
+      </button>
+    </div>
+
+    <!-- Filtres détaillés -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Avocat</label>
+        <select [ngModel]="selectedLawyerId()" (ngModelChange)="selectedLawyerId.set($event); loadData()"
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold bg-white outline-none focus:border-indigo-500">
+          <option value="ALL">Tous les avocats</option>
+          @for (u of users(); track u.id) {
+            <option [value]="u.id">{{ getUserDisplayName(u) }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Statut</label>
+        <select [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event); loadData()"
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold bg-white outline-none focus:border-indigo-500">
+          <option value="ALL">Tous les statuts</option>
+          <option value="A_FACTURE">À facturer</option>
+          <option value="EN_COURS_DE_FACTURATION">En cours de facturation</option>
+          <option value="FACTUREE">Facturées</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Du</label>
+        <input type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event); onDateChange()"
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:border-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Au</label>
+        <input type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event); onDateChange()"
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:border-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Recherche</label>
+        <input type="text" [ngModel]="searchTerm()" (ngModelChange)="onSearchChange($event)"
+          placeholder="Dossier, client, prestation..."
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:border-indigo-500">
+      </div>
+    </div>
+  </div>
+
+  @if (isLoading()) {
+    <div class="rounded-2xl bg-white border-2 border-slate-300 p-12 flex justify-center items-center gap-3 text-slate-500 text-sm font-semibold">
+      <div class="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+      <span>Chargement du suivi des prestations...</span>
+    </div>
+  } @else if (tracking(); as data) {
+    <!-- 4 KPIs globaux -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="rounded-2xl bg-white border-2 border-slate-300 p-5 shadow-xs">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Nombre de prestations</p>
+        <p class="text-3xl font-black text-slate-900 mt-1">{{ data.totalCount }}</p>
+      </div>
+      <div class="rounded-2xl bg-indigo-50/80 border-2 border-indigo-200 p-5 shadow-xs">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Temps total presté</p>
+        <p class="text-3xl font-black text-indigo-800 mt-1">{{ formatMinutes(data.totalMinutes) }}</p>
+        <p class="text-[11px] text-indigo-600 font-semibold mt-0.5">{{ data.totalMinutes }} minutes</p>
+      </div>
+      <div class="rounded-2xl bg-amber-50/70 border-2 border-amber-200 p-5 shadow-xs">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">À facturer / Facturé</p>
+        <p class="text-xl font-black text-amber-800 mt-1.5">{{ formatMinutes(data.unbilledMinutes) }} <span class="text-xs font-semibold text-amber-600">à facturer</span></p>
+        <p class="text-xs font-bold text-emerald-700 mt-0.5">{{ formatMinutes(data.billedMinutes) }} facturées</p>
+      </div>
+      <div class="rounded-2xl bg-emerald-50/70 border-2 border-emerald-200 p-5 shadow-xs">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Montant HT valorisé</p>
+        <p class="text-3xl font-black text-emerald-800 mt-1">
+          {{ data.totalAmountHT | number:'1.2-2' }} <span class="text-base font-bold text-emerald-600">{{ cabinetCurrency() }}</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- Synthèse par avocat -->
+    @if (data.byLawyer.length > 0) {
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Activité par avocat (cliquez pour filtrer)</h2>
+          @if (selectedLawyerId() !== 'ALL') {
+            <button type="button" (click)="selectedLawyerId.set('ALL'); loadData()"
+              class="text-xs font-bold text-indigo-600 hover:underline cursor-pointer">
+              Afficher tous les avocats
+            </button>
+          }
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          @for (l of data.byLawyer; track l.lawyerId || l.lawyerName) {
+            <button type="button" (click)="toggleLawyerCard(l)"
+              class="text-left rounded-2xl bg-white border-2 p-4 shadow-xs transition-all cursor-pointer hover:shadow-md"
+              [ngClass]="selectedLawyerId() === ('' + l.lawyerId) ? 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50/30' : 'border-slate-200 hover:border-indigo-300'">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-sm font-black text-slate-900 truncate">{{ l.lawyerName }}</p>
+                  <p class="text-[11px] text-slate-500 font-semibold mt-0.5">{{ l.prestationCount }} prestation(s)</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-black whitespace-nowrap">
+                  {{ formatMinutes(l.totalMinutes) }}
+                </span>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span class="text-slate-500">
+                  <strong class="text-amber-700">{{ formatMinutes(l.unbilledMinutes) }}</strong> à fact. · <strong class="text-emerald-700">{{ formatMinutes(l.billedMinutes) }}</strong> fact.
+                </span>
+                <span class="font-black text-slate-800">{{ l.totalAmountHT | number:'1.2-2' }} {{ cabinetCurrency() }}</span>
+              </div>
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Journal détaillé paginé -->
+    <div class="rounded-2xl bg-white border-2 border-slate-300 shadow-xs overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">
+          Journal des prestations ({{ filteredItems().length }})
+        </h2>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-slate-50">
+            <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th class="px-5 py-3.5">Date</th>
+              <th class="px-5 py-3.5">Avocat</th>
+              <th class="px-5 py-3.5">Dossier &amp; Client</th>
+              <th class="px-5 py-3.5">Prestation &amp; Détails</th>
+              <th class="px-5 py-3.5 text-center">Durée</th>
+              <th class="px-5 py-3.5 text-right">Montant HT</th>
+              <th class="px-5 py-3.5 text-center">Statut</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-xs">
+            @if (paginatedItems().length === 0) {
+              <tr>
+                <td colspan="7" class="px-6 py-12 text-center text-slate-400 font-semibold">
+                  Aucune prestation trouvée pour ces critères.
+                </td>
+              </tr>
+            } @else {
+              @for (item of paginatedItems(); track item.id) {
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    <span class="font-bold text-slate-800 block">{{ item.serviceDate ? (item.serviceDate | date:'dd/MM/yyyy') : '—' }}</span>
+                    @if (item.creationDate) {
+                      <span class="text-[10px] text-slate-400">Saisi le {{ item.creationDate | date:'dd/MM/yy HH:mm' }}</span>
+                    }
+                  </td>
+                  <td class="px-5 py-3.5 whitespace-nowrap">
+                    <span class="font-bold text-slate-900 block">{{ item.doneByName || item.createdByName || 'Non attribué' }}</span>
+                    @if (item.createdByName && item.doneByName && item.createdByName !== item.doneByName) {
+                      <span class="text-[10px] text-slate-400">Saisi par : {{ item.createdByName }}</span>
+                    }
+                  </td>
+                  <td class="px-5 py-3.5">
+                    @if (item.dossierId) {
+                      <a [routerLink]="['/home/dossier-detail', item.dossierId, 'prestations']"
+                        class="font-bold text-indigo-700 hover:underline block">
+                        {{ item.dossierRef || ('Dossier #' + item.dossierId) }}
+                      </a>
+                    }
+                    <span class="text-slate-700 font-semibold block max-w-[200px] truncate" [title]="item.dossierTitre">{{ item.dossierTitre }}</span>
+                    <span class="text-[10px] text-slate-400">{{ item.clientName }}</span>
+                  </td>
+                  <td class="px-5 py-3.5 max-w-[280px]">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      @if (item.typeCode) {
+                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold">{{ item.typeCode }}</span>
+                      }
+                      <span class="font-bold text-slate-900">{{ item.typeDescription || 'Prestation' }}</span>
+                    </div>
+                    @if (item.info) {
+                      <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-2" [title]="item.info">{{ item.info }}</p>
+                    }
+                  </td>
+                  <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">
+                      {{ formatMinutes(item.nbrOfMinutes) }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3.5 text-right whitespace-nowrap font-black text-slate-900 font-mono">
+                    {{ item.amountHT | number:'1.2-2' }} {{ cabinetCurrency() }}
+                  </td>
+                  <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border"
+                      [ngClass]="item.status === 'FACTUREE' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (item.status === 'EN_COURS_DE_FACTURATION' ? 'bg-cyan-50 text-cyan-700 border-cyan-200' : 'bg-amber-50 text-amber-700 border-amber-200')">
+                      {{ getStatusLabel(item.status) }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      @if (filteredItems().length > 0) {
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-xs text-slate-600">
+            <span>
+              Affichage <strong class="text-slate-900">{{ pageStartIndex() }}–{{ pageEndIndex() }}</strong> sur <strong class="text-slate-900">{{ filteredItems().length }}</strong> prestations
+            </span>
+            <select [ngModel]="pageSize()" (ngModelChange)="onPageSizeChange($event)"
+              class="px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 outline-none cursor-pointer">
+              @for (size of pageSizeOptions; track size) {
+                <option [ngValue]="size">{{ size }} / page</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() <= 1"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+              Précédent
+            </button>
+            @for (p of visiblePages(); track p) {
+              <button type="button" (click)="goToPage(p)"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer"
+                [ngClass]="p === currentPage() ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'">
+                {{ p }}
+              </button>
+            }
+            <button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() >= totalPages()"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+              Suivant
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
