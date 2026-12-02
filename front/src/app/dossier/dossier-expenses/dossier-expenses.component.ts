@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { DossierExpense, DossierExpenseService, EXPENSE_CATEGORIES } from '../../services/dossier-expense.service';
+import { ExpenseCategory, ExpenseCategoryService } from '../../services/expense-category.service';
 import { User } from '../../appTypes';
 import { UserService } from '../../services/user.service';
 import { AlertService } from '../../services/alert-service';
@@ -22,6 +23,7 @@ export class DossierExpensesComponent implements OnInit, OnChanges {
   @Input() users: User[] = [];
 
   private readonly expenseService = inject(DossierExpenseService);
+  private readonly expenseCategoryService = inject(ExpenseCategoryService);
   private readonly userService = inject(UserService);
   private readonly alertService = inject(AlertService);
   private readonly cabinetProfileService = inject(CabinetProfileService);
@@ -32,7 +34,7 @@ export class DossierExpensesComponent implements OnInit, OnChanges {
   isLoading = false;
   isSaving = false;
   currencySymbol = '€';
-  categories = EXPENSE_CATEGORIES;
+  categories: ExpenseCategory[] = EXPENSE_CATEGORIES.map(c => ({ ...c, actif: true }));
 
   // Modal state
   showModal = false;
@@ -46,6 +48,14 @@ export class DossierExpensesComponent implements OnInit, OnChanges {
 
   ngOnInit(): void {
     this.loadCurrency();
+    this.expenseCategoryService.getAll(true).subscribe({
+      next: (list) => {
+        if (list && list.length > 0) {
+          this.categories = list;
+        }
+      },
+      error: () => {}
+    });
     if (!this.users || this.users.length === 0) {
       this.userService.findAll().subscribe({
         next: (res: any) => {
@@ -167,7 +177,13 @@ export class DossierExpensesComponent implements OnInit, OnChanges {
   onCategoryChange(code: string): void {
     const cat = this.categories.find(c => c.code === code);
     if (cat && !this.isEditMode) {
-      this.form.vatApplicable = cat.defaultVatApplicable;
+      this.form.vatApplicable = cat.defaultVatApplicable !== false;
+      if (cat.defaultUnitAmount != null && Number(cat.defaultUnitAmount) > 0) {
+        this.form.unitAmount = Number(cat.defaultUnitAmount);
+      }
+      if (!this.form.description?.trim() && cat.description) {
+        this.form.description = cat.description;
+      }
     }
   }
 
@@ -313,7 +329,7 @@ export class DossierExpensesComponent implements OnInit, OnChanges {
 
   get totalToReimburse(): number {
     return this.expenses
-      .filter(e => e.paidByType === 'LAWYER' && e.reimbursementStatus === 'TO_REIMBURSE')
+      .filter(e => e.paidByType === 'LAWYER' && (e.reimbursementStatus === 'PENDING_APPROVAL' || e.reimbursementStatus === 'APPROVED' || e.reimbursementStatus === 'TO_REIMBURSE'))
       .reduce((sum, e) => sum + (Number(e.totalAmount) || 0), 0);
   }
 

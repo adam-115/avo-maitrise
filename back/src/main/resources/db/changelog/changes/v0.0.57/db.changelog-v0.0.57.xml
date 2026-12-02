@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="v0.0.57-create-expense-category" author="avo-maitrise">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="expense_category"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="expense_category">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="code" type="VARCHAR(40)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uk_expense_category_code"/>
+            </column>
+            <column name="label" type="VARCHAR(150)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="VARCHAR(500)"/>
+            <column name="default_vat_applicable" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="default_unit_amount" type="DECIMAL(18,2)"/>
+            <column name="actif" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="display_order" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <insert tableName="expense_category">
+            <column name="code" value="HUISSIER"/>
+            <column name="label" value="Huissier de justice"/>
+            <column name="default_vat_applicable" valueBoolean="false"/>
+            <column name="actif" valueBoolean="true"/>
+            <column name="display_order" valueNumeric="1"/>
+        </insert>
+        <insert tableName="expense_category">
+            <column name="code" value="DEPLACEMENT"/>
+            <column name="label" value="Déplacement / Kilométrique"/>
+            <column name="default_vat_applicable" valueBoolean="true"/>
+            <column name="actif" valueBoolean="true"/>
+            <column name="display_order" valueNumeric="2"/>
+        </insert>
+        <insert tableName="expense_category">
+            <column name="code" value="PARKING"/>
+            <column name="label" value="Parking / Péage"/>
+            <column name="default_vat_applicable" valueBoolean="true"/>
+            <column name="actif" valueBoolean="true"/>
+            <column name="display_order" valueNumeric="3"/>
+        </insert>
+        <insert tableName="expense_category">
+            <column name="code" value="PHOTOCOPIE"/>
+            <column name="label" value="Photocopies / Impressions"/>
+            <column name="default_vat_applicable" valueBoolean="true"/>
+            <column name="actif" valueBoolean="true"/>
+            <column name="display_order" valueNumeric="4"/>
+        </insert>
+        <insert tableName="expense_category">
+            <column name="code" value="TIMBRE_GREFFE"/>
+            <column name="label" value="Frais de greffe / Timbres"/>
+            <column name="default_vat_applicable" valueBoolean="false"/>
+            <column name="actif" valueBoolean="true"/>
+            <column name="display_order" valueNumeric="5"/>
+        </insert>
+        <insert tableName="expense_category">
+            <column name="code" value="COURRIER"/>
+            <column name="label" value="Courrier recommandé / Envoi"/>
+            <column name="default_vat_applicable" valueBoolean="true"/>
+            <column name="actif" valueBoolean="true"/>
+            <column name="display_order" valueNumeric="6"/>
+        </insert>
+        <insert tableName="expense_category">
+            <column name="code" value="AUTRE"/>
+            <column name="label" value="Autre frais"/>
+            <column name="default_vat_applicable" valueBoolean="true"/>
+            <column name="actif" valueBoolean="true"/>
+            <column name="display_order" valueNumeric="7"/>
+        </insert>
+    </changeSet>
+
+</databaseChangeLog>

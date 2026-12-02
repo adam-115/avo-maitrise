@@ -101,10 +101,19 @@ public class DossierExpense {
     private String paidByUserName;
 
     @Column(name = "reimbursement_status", nullable = false, length = 30)
-    private String reimbursementStatus = "TO_REIMBURSE"; // NOT_APPLICABLE | TO_REIMBURSE | REIMBURSED
+    private String reimbursementStatus = "PENDING_APPROVAL"; // NOT_APPLICABLE | PENDING_APPROVAL | APPROVED | REJECTED | REIMBURSED
 
     @Column(name = "reimbursed_at")
     private LocalDate reimbursedAt;
+
+    @Column(name = "workflow_comment", length = 1000)
+    private String workflowComment;
+
+    @Column(name = "reviewed_by", length = 150)
+    private String reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private java.time.LocalDateTime reviewedAt;
 
     // Personnalisation de l'affichage sur la facture client
     @Column(name = "invoice_title", length = 255)
@@ -160,8 +169,9 @@ public class DossierExpense {
         } else {
             this.paidByType = "LAWYER";
             if (this.reimbursementStatus == null || this.reimbursementStatus.isBlank()
-                    || "NOT_APPLICABLE".equalsIgnoreCase(this.reimbursementStatus)) {
-                this.reimbursementStatus = "TO_REIMBURSE";
+                    || "NOT_APPLICABLE".equalsIgnoreCase(this.reimbursementStatus)
+                    || "TO_REIMBURSE".equalsIgnoreCase(this.reimbursementStatus)) {
+                this.reimbursementStatus = "PENDING_APPROVAL";
             }
         }
         if (this.showCategoryOnInvoice == null) {

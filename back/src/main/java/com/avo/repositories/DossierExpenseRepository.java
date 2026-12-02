@@ -15,8 +15,11 @@ import com.avo.entities.InvoiceDossierServiceStatusEnum;
 public interface DossierExpenseRepository extends JpaRepository<DossierExpense, Long> {
     List<DossierExpense> findByDossierIdOrderByExpenseDateDescIdDesc(Long dossierId);
 
+    @Query("SELECT e FROM DossierExpense e WHERE e.dossier.id = :dossierId AND e.status = :status " +
+           "AND e.billable = true AND (e.reimbursementStatus IS NULL OR e.reimbursementStatus <> 'REJECTED') " +
+           "ORDER BY e.expenseDate DESC, e.id DESC")
     List<DossierExpense> findByDossierIdAndStatusAndBillableTrueOrderByExpenseDateDescIdDesc(
-            Long dossierId, InvoiceDossierServiceStatusEnum status);
+            @Param("dossierId") Long dossierId, @Param("status") InvoiceDossierServiceStatusEnum status);
 
     List<DossierExpense> findByInvoiceIdOrderByExpenseDateAscIdAsc(Long invoiceId);
 

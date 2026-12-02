@@ -57,6 +57,7 @@ public class ReportingService {
     private final ScreeningMatchRepository screeningMatchRepository;
     private final com.avo.repositories.DiligenceFormResultRepository diligenceFormResultRepository;
     private final com.avo.repositories.DossierExpenseRepository dossierExpenseRepository;
+    private final com.avo.repositories.ExpenseCategoryRepository expenseCategoryRepository;
 
     public ReportingService(
             InvoiceRepository invoiceRepository,
@@ -65,7 +66,8 @@ public class ReportingService {
             UBORepository uboRepository,
             ScreeningMatchRepository screeningMatchRepository,
             com.avo.repositories.DiligenceFormResultRepository diligenceFormResultRepository,
-            com.avo.repositories.DossierExpenseRepository dossierExpenseRepository) {
+            com.avo.repositories.DossierExpenseRepository dossierExpenseRepository,
+            com.avo.repositories.ExpenseCategoryRepository expenseCategoryRepository) {
         this.invoiceRepository = invoiceRepository;
         this.cabinetProfileService = cabinetProfileService;
         this.clientRepository = clientRepository;
@@ -73,6 +75,7 @@ public class ReportingService {
         this.screeningMatchRepository = screeningMatchRepository;
         this.diligenceFormResultRepository = diligenceFormResultRepository;
         this.dossierExpenseRepository = dossierExpenseRepository;
+        this.expenseCategoryRepository = expenseCategoryRepository;
     }
 
     public byte[] generateGlobalAmlReport(String startDateStr, String endDateStr) {
@@ -603,16 +606,18 @@ public class ReportingService {
 
     private String formatExpenseCategoryLabel(String category) {
         if (category == null || category.isBlank()) return "Frais";
-        return switch (category.toUpperCase()) {
-            case "HUISSIER" -> "Huissier de justice";
-            case "DEPLACEMENT" -> "Déplacement";
-            case "PARKING" -> "Parking / Péage";
-            case "PHOTOCOPIE" -> "Photocopies";
-            case "TIMBRE_GREFFE" -> "Frais de greffe / Timbres";
-            case "COURRIER" -> "Courrier / Envoi";
-            case "AUTRE" -> "Autre frais";
-            default -> category;
-        };
+        return expenseCategoryRepository.findByCodeIgnoreCase(category.trim())
+                .map(com.avo.entities.ExpenseCategory::getLabel)
+                .orElseGet(() -> switch (category.toUpperCase()) {
+                    case "HUISSIER" -> "Huissier de justice";
+                    case "DEPLACEMENT" -> "Déplacement";
+                    case "PARKING" -> "Parking / Péage";
+                    case "PHOTOCOPIE" -> "Photocopies";
+                    case "TIMBRE_GREFFE" -> "Frais de greffe / Timbres";
+                    case "COURRIER" -> "Courrier / Envoi";
+                    case "AUTRE" -> "Autre frais";
+                    default -> category;
+                });
     }
 
     public byte[] generateGlobalUboAmlReport(String startDateStr, String endDateStr) {

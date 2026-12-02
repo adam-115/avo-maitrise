@@ -60,8 +60,11 @@ public class DossierExpenseDTO {
     private String paidByType; // LAWYER | CABINET
     private String paidByUserId;
     private String paidByUserName;
-    private String reimbursementStatus; // NOT_APPLICABLE | TO_REIMBURSE | REIMBURSED
+    private String reimbursementStatus; // NOT_APPLICABLE | PENDING_APPROVAL | APPROVED | REJECTED | REIMBURSED
     private LocalDate reimbursedAt;
+    private String workflowComment;
+    private String reviewedBy;
+    private java.time.LocalDateTime reviewedAt;
 
     // Personnalisation de l'affichage sur la facture client
     private String invoiceTitle;

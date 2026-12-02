@@ -94,11 +94,29 @@ public class DossierExpenseController {
     public ResponseEntity<DossierExpenseDTO> updateReimbursement(@PathVariable Long id,
                                                                  @RequestBody Map<String, String> body) {
         String status = body != null ? body.getOrDefault("reimbursementStatus", "REIMBURSED") : "REIMBURSED";
-        return ResponseEntity.ok(expenseService.updateReimbursementStatus(id, status));
+        String comment = body != null ? body.get("comment") : null;
+        return ResponseEntity.ok(expenseService.updateReimbursementStatus(id, status, comment, getCurrentReviewer()));
     }
 
     @PostMapping("/reimbursements/bulk")
-    public ResponseEntity<List<DossierExpenseDTO>> bulkReimburse(@RequestBody List<Long> ids) {
-        return ResponseEntity.ok(expenseService.bulkMarkReimbursed(ids));
+    public ResponseEntity<List<DossierExpenseDTO>> bulkReimburse(@RequestBody Map<String, Object> body) {
+        List<Long> ids = new java.util.ArrayList<>();
+        if (body != null && body.get("ids") instanceof List<?> raw) {
+            for (Object o : raw) {
+                if (o instanceof Number n) ids.add(n.longValue());
+            }
+        }
+        String comment = body != null && body.get("comment") != null ? String.valueOf(body.get("comment")) : null;
+        return ResponseEntity.ok(expenseService.bulkMarkReimbursed(ids, comment, getCurrentReviewer()));
+    }
+
+    private String getCurrentReviewer() {
+        try {
+            var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())) {
+                return auth.getName();
+            }
+        } catch (Exception ignored) {}
+        return "Administrateur";
     }
 }

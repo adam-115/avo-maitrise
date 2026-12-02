@@ -117,6 +117,14 @@ public class DossierExpenseService {
         if (dto.getShowQuantityOnInvoice() != null) {
             existing.setShowQuantityOnInvoice(dto.getShowQuantityOnInvoice());
         }
+        // Si une note de frais refusée est modifiée par l'avocat, elle est automatiquement resoumise pour validation
+        if ("REJECTED".equalsIgnoreCase(existing.getReimbursementStatus())
+                && !"CABINET".equalsIgnoreCase(existing.getPaidByType())) {
+            existing.setReimbursementStatus("PENDING_APPROVAL");
+            existing.setWorkflowComment(null);
+            existing.setReviewedBy(null);
+            existing.setReviewedAt(null);
+        }
 
         DossierExpense saved = expenseRepository.save(existing);
         return expenseMapper.toDto(saved);
@@ -188,33 +196,54 @@ public class DossierExpenseService {
     }
 
     @Transactional
-    public DossierExpenseDTO updateReimbursementStatus(Long id, String status) {
+    public DossierExpenseDTO updateReimbursementStatus(Long id, String status, String comment, String reviewer) {
         DossierExpense existing = expenseRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Note de frais introuvable : " + id));
         if ("CABINET".equalsIgnoreCase(existing.getPaidByType())) {
-            throw new IllegalStateException("Les frais payés par le cabinet ne nécessitent pas de remboursement.");
+            throw new IllegalStateException("Les frais payés par le cabinet ne suivent pas le workflow de remboursement avocat.");
         }
-        if ("REIMBURSED".equalsIgnoreCase(status)) {
-            existing.setReimbursementStatus("REIMBURSED");
+        String normalized = status != null ? status.trim().toUpperCase() : "PENDING_APPROVAL";
+        if ("TO_REIMBURSE".equals(normalized)) {
+            normalized = "PENDING_APPROVAL";
+        }
+        if ("REJECTED".equals(normalized) && (comment == null || comment.isBlank())) {
+            throw new IllegalArgumentException("Un motif est obligatoire pour refuser une note de frais.");
+        }
+        existing.setReimbursementStatus(normalized);
+        if ("REIMBURSED".equals(normalized)) {
             existing.setReimbursedAt(LocalDate.now());
         } else {
-            existing.setReimbursementStatus("TO_REIMBURSE");
             existing.setReimbursedAt(null);
         }
+        if (comment != null && !comment.isBlank()) {
+            existing.setWorkflowComment(comment.trim());
+        } else if ("PENDING_APPROVAL".equals(normalized)) {
+            existing.setWorkflowComment(null);
+        }
+        existing.setReviewedBy(reviewer != null && !reviewer.isBlank() ? reviewer : "Responsable");
+        existing.setReviewedAt(java.time.LocalDateTime.now());
         return expenseMapper.toDto(expenseRepository.save(existing));
     }
 
     @Transactional
-    public List<DossierExpenseDTO> bulkMarkReimbursed(List<Long> ids) {
+    public List<DossierExpenseDTO> bulkMarkReimbursed(List<Long> ids, String comment, String reviewer) {
         if (ids == null || ids.isEmpty()) {
             return List.of();
         }
         List<DossierExpense> list = expenseRepository.findAllById(ids);
         LocalDate today = LocalDate.now();
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        String rev = reviewer != null && !reviewer.isBlank() ? reviewer : "Responsable";
         for (DossierExpense exp : list) {
-            if (!"CABINET".equalsIgnoreCase(exp.getPaidByType())) {
+            if (!"CABINET".equalsIgnoreCase(exp.getPaidByType())
+                    && !"REJECTED".equalsIgnoreCase(exp.getReimbursementStatus())) {
                 exp.setReimbursementStatus("REIMBURSED");
                 exp.setReimbursedAt(today);
+                if (comment != null && !comment.isBlank()) {
+                    exp.setWorkflowComment(comment.trim());
+                }
+                exp.setReviewedBy(rev);
+                exp.setReviewedAt(now);
             }
         }
         return expenseRepository.saveAll(list).stream()

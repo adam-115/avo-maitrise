@@ -198,6 +198,10 @@ export const routes: Routes = [
         loadComponent: () => import('./administration/invoice-type-of-service-form/invoice-type-of-service-form.component').then(m => m.InvoiceTypeOfServiceFormComponent)
       },
       {
+        path: 'administration/expense-categories',
+        loadComponent: () => import('./administration/expense-category-form/expense-category-form.component').then(m => m.ExpenseCategoryFormComponent)
+      },
+      {
         path: NavigationService.JURISPRUDENCE_MANAGEMENT,
         loadComponent: () => import('./administration/jurisprudence-management/jurisprudence-management').then(m => m.JurisprudenceManagement)
       },

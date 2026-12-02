@@ -1,0 +1,156 @@
+<div class="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
+
+  <!-- Header -->
+  <div class="rounded-2xl bg-white border border-slate-200 shadow-xs p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <button type="button" (click)="goBack()"
+        class="text-xs font-bold text-slate-500 hover:text-indigo-600 inline-flex items-center gap-1 mb-1.5 cursor-pointer">
+        ← Retour aux Préférences
+      </button>
+      <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Catégories de notes de frais</h1>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">
+        Configurez les catégories disponibles lors de la saisie d'une note de frais (régime TVA et tarif unitaire par défaut).
+      </p>
+    </div>
+    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-center">
+      {{ categories().length }} catégorie(s)
+    </span>
+  </div>
+
+  <!-- Formulaire Ajout / Modification -->
+  <div class="rounded-2xl bg-white border border-slate-200 shadow-xs p-6 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">
+        {{ isEditMode ? 'Modifier la catégorie' : 'Ajouter une nouvelle catégorie de frais' }}
+      </h2>
+      @if (isEditMode) {
+        <button type="button" (click)="resetForm()" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
+          Annuler la modification
+        </button>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Code *</label>
+        <input type="text" [(ngModel)]="form.code" placeholder="Ex. HUISSIER, KM, TRADUCTION"
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono uppercase outline-none focus:border-indigo-500">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block font-bold text-slate-700 mb-1">Libellé affiché *</label>
+        <input type="text" [(ngModel)]="form.label" placeholder="Ex. Indemnité kilométrique, Traduction assermentée..."
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Tarif unitaire par défaut ({{ currencySymbol() }})</label>
+        <input type="number" min="0" step="0.01" [(ngModel)]="form.defaultUnitAmount" placeholder="Optionnel (ex. 0.50)"
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono outline-none focus:border-indigo-500">
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs items-end">
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Régime TVA par défaut</label>
+        <select [(ngModel)]="form.defaultVatApplicable"
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white outline-none focus:border-indigo-500">
+          <option [ngValue]="true">Frais refacturés (soumis à TVA)</option>
+          <option [ngValue]="false">Débours pur (0 % TVA)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Description / Note par défaut</label>
+        <input type="text" [(ngModel)]="form.description" placeholder="Optionnel (pré-remplit la description)"
+          class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-indigo-500">
+      </div>
+      <div class="flex items-center justify-between gap-3">
+        <label class="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+          <input type="checkbox" [(ngModel)]="form.actif" class="rounded">
+          <span>Active</span>
+        </label>
+        <button type="button" (click)="save()" [disabled]="isSaving()"
+          class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 shadow-xs cursor-pointer">
+          {{ isSaving() ? 'Enregistrement...' : (isEditMode ? 'Mettre à jour' : 'Ajouter') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des catégories -->
+  <div class="rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">Catégories configurées</h2>
+      <input type="text" [(ngModel)]="searchTerm" placeholder="Rechercher par code ou libellé..."
+        class="px-3.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold outline-none focus:border-indigo-500 min-w-[220px]">
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <th class="px-5 py-3.5">Code</th>
+            <th class="px-5 py-3.5">Libellé</th>
+            <th class="px-5 py-3.5 text-center">Régime TVA</th>
+            <th class="px-5 py-3.5 text-right">Tarif défaut</th>
+            <th class="px-5 py-3.5 text-center">Statut</th>
+            <th class="px-5 py-3.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-xs">
+          @if (isLoading()) {
+            <tr><td colspan="6" class="px-6 py-10 text-center text-slate-500">Chargement...</td></tr>
+          } @else if (filteredCategories.length === 0) {
+            <tr><td colspan="6" class="px-6 py-10 text-center text-slate-400">Aucune catégorie trouvée.</td></tr>
+          } @else {
+            @for (cat of filteredCategories; track cat.id) {
+              <tr class="hover:bg-slate-50/70 transition-colors" [class.opacity-50]="!cat.actif">
+                <td class="px-5 py-3.5 font-mono font-bold text-slate-800">{{ cat.code }}</td>
+                <td class="px-5 py-3.5">
+                  <span class="font-bold text-slate-900 block">{{ cat.label }}</span>
+                  @if (cat.description) {
+                    <span class="text-[11px] text-slate-500">{{ cat.description }}</span>
+                  }
+                </td>
+                <td class="px-5 py-3.5 text-center">
+                  @if (cat.defaultVatApplicable) {
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      Frais (TVA)
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      Débours (0 %)
+                    </span>
+                  }
+                </td>
+                <td class="px-5 py-3.5 text-right font-mono font-bold text-slate-800">
+                  {{ cat.defaultUnitAmount != null ? ((cat.defaultUnitAmount | number:'1.2-2') + ' ' + currencySymbol()) : '—' }}
+                </td>
+                <td class="px-5 py-3.5 text-center">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border"
+                    [ngClass]="cat.actif ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'">
+                    {{ cat.actif ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button type="button" (click)="startEdit(cat)"
+                      class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+                      Modifier
+                    </button>
+                    <button type="button" (click)="toggleActive(cat)"
+                      class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold cursor-pointer">
+                      {{ cat.actif ? 'Désactiver' : 'Activer' }}
+                    </button>
+                    <button type="button" (click)="deleteCategory(cat)"
+                      class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">
+                      Supprimer
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

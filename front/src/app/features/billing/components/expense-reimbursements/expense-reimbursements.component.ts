@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { DossierExpense, DossierExpenseService } from '../../../../services/dossier-expense.service';
+import { DossierExpense, DossierExpenseService, ExpenseWorkflowStatus } from '../../../../services/dossier-expense.service';
 import { UserService } from '../../../../services/user.service';
 import { AlertService } from '../../../../services/alert-service';
 import { CabinetProfileService } from '../../../../services/cabinet-profile.service';
@@ -11,10 +11,24 @@ import { User } from '../../../../appTypes';
 interface LawyerSummary {
   userId: string;
   userName: string;
-  toReimburseCount: number;
-  toReimburseAmount: number;
+  pendingCount: number;
+  pendingAmount: number;
+  approvedCount: number;
+  approvedAmount: number;
   reimbursedAmount: number;
-  toReimburseIds: number[];
+  reimbursableIds: number[];
+}
+
+interface DecisionModalState {
+  mode: 'SINGLE' | 'BULK';
+  targetStatus: ExpenseWorkflowStatus;
+  expense?: DossierExpense;
+  bulkIds?: number[];
+  title: string;
+  subtitle: string;
+  commentRequired: boolean;
+  placeholder: string;
+  comment: string;
 }
 
 @Component({
@@ -32,16 +46,20 @@ export class ExpenseReimbursementsComponent implements OnInit {
   expenses = signal<DossierExpense[]>([]);
   users = signal<User[]>([]);
   isLoading = signal<boolean>(false);
+  isSubmittingDecision = signal<boolean>(false);
   currencySymbol = signal<string>('€');
 
   // Filters
   selectedUserId = signal<string>('ALL');
-  selectedStatus = signal<string>('ALL'); // ALL | TO_REIMBURSE | REIMBURSED
+  selectedStatus = signal<string>('ALL');
   startDate = signal<string>('');
   endDate = signal<string>('');
 
   // Bulk selection
   selectedIds = signal<Set<number>>(new Set());
+
+  // Decision modal
+  decisionModal = signal<DecisionModalState | null>(null);
 
   lawyerSummaries = computed<LawyerSummary[]>(() => {
     const map = new Map<string, LawyerSummary>();
@@ -52,28 +70,40 @@ export class ExpenseReimbursementsComponent implements OnInit {
         map.set(key, {
           userId: key,
           userName: name,
-          toReimburseCount: 0,
-          toReimburseAmount: 0,
+          pendingCount: 0,
+          pendingAmount: 0,
+          approvedCount: 0,
+          approvedAmount: 0,
           reimbursedAmount: 0,
-          toReimburseIds: []
+          reimbursableIds: []
         });
       }
       const bucket = map.get(key)!;
       const amt = Number(exp.totalAmount) || 0;
-      if (exp.reimbursementStatus === 'REIMBURSED') {
+      const st = exp.reimbursementStatus || 'PENDING_APPROVAL';
+      if (st === 'REIMBURSED') {
         bucket.reimbursedAmount += amt;
-      } else {
-        bucket.toReimburseCount += 1;
-        bucket.toReimburseAmount += amt;
-        if (exp.id) bucket.toReimburseIds.push(exp.id);
+      } else if (st === 'APPROVED') {
+        bucket.approvedCount += 1;
+        bucket.approvedAmount += amt;
+        if (exp.id) bucket.reimbursableIds.push(exp.id);
+      } else if (st === 'PENDING_APPROVAL' || st === 'TO_REIMBURSE') {
+        bucket.pendingCount += 1;
+        bucket.pendingAmount += amt;
       }
     }
-    return Array.from(map.values()).sort((a, b) => b.toReimburseAmount - a.toReimburseAmount);
+    return Array.from(map.values()).sort((a, b) => (b.approvedAmount + b.pendingAmount) - (a.approvedAmount + a.pendingAmount));
   });
 
-  totalToReimburse = computed(() =>
+  totalPending = computed(() =>
     this.expenses()
-      .filter(e => e.reimbursementStatus === 'TO_REIMBURSE')
+      .filter(e => e.reimbursementStatus === 'PENDING_APPROVAL' || e.reimbursementStatus === 'TO_REIMBURSE')
+      .reduce((s, e) => s + (Number(e.totalAmount) || 0), 0)
+  );
+
+  totalApproved = computed(() =>
+    this.expenses()
+      .filter(e => e.reimbursementStatus === 'APPROVED')
       .reduce((s, e) => s + (Number(e.totalAmount) || 0), 0)
   );
 
@@ -140,43 +170,112 @@ export class ExpenseReimbursementsComponent implements OnInit {
     this.selectedIds.set(next);
   }
 
-  toggleReimbursement(exp: DossierExpense): void {
-    if (!exp.id) return;
-    const nextStatus = exp.reimbursementStatus === 'REIMBURSED' ? 'TO_REIMBURSE' : 'REIMBURSED';
-    this.expenseService.updateReimbursement(exp.id, nextStatus).subscribe({
-      next: () => {
-        this.alertService.success(nextStatus === 'REIMBURSED' ? 'Note de frais marquée comme remboursée.' : 'Statut remis à "À rembourser".');
-        this.loadExpenses();
+  openSingleDecision(exp: DossierExpense, targetStatus: ExpenseWorkflowStatus): void {
+    const map: Record<string, { title: string; subtitle: string; required: boolean; placeholder: string }> = {
+      APPROVED: {
+        title: 'Accepter la note de frais',
+        subtitle: `${exp.paidByUserName || 'Avocat'} · ${exp.description} (${exp.totalAmount} ${this.currencySymbol()})`,
+        required: false,
+        placeholder: 'Commentaire optionnel (ex. Justificatif conforme, validé pour paiement)...'
       },
-      error: () => this.alertService.displayMessage('Erreur', 'Erreur lors de la mise à jour du remboursement.', 'error')
+      REJECTED: {
+        title: 'Refuser la note de frais',
+        subtitle: `${exp.paidByUserName || 'Avocat'} · ${exp.description} (${exp.totalAmount} ${this.currencySymbol()})`,
+        required: true,
+        placeholder: 'Motif obligatoire (ex. Justificatif manquant ou illisible, montant non conforme)...'
+      },
+      REIMBURSED: {
+        title: 'Marquer comme remboursée',
+        subtitle: `${exp.paidByUserName || 'Avocat'} · ${exp.description} (${exp.totalAmount} ${this.currencySymbol()})`,
+        required: false,
+        placeholder: 'Référence de règlement optionnelle (ex. Virement SEPA du 02/12/2026)...'
+      },
+      PENDING_APPROVAL: {
+        title: 'Réouvrir en attente de validation',
+        subtitle: `${exp.paidByUserName || 'Avocat'} · ${exp.description}`,
+        required: false,
+        placeholder: 'Commentaire optionnel...'
+      }
+    };
+    const cfg = map[targetStatus] || map['APPROVED'];
+    this.decisionModal.set({
+      mode: 'SINGLE',
+      targetStatus,
+      expense: exp,
+      title: cfg.title,
+      subtitle: cfg.subtitle,
+      commentRequired: cfg.required,
+      placeholder: cfg.placeholder,
+      comment: ''
     });
   }
 
-  reimburseLawyerAll(summary: LawyerSummary): void {
-    if (!summary.toReimburseIds.length) return;
-    if (!confirm(`Marquer ${summary.toReimburseIds.length} note(s) de frais (${summary.toReimburseAmount.toFixed(2)} ${this.currencySymbol()}) de ${summary.userName} comme remboursées ?`)) {
+  openBulkReimburse(ids: number[], label: string): void {
+    if (!ids.length) return;
+    this.decisionModal.set({
+      mode: 'BULK',
+      targetStatus: 'REIMBURSED',
+      bulkIds: ids,
+      title: 'Remboursement groupé',
+      subtitle: `${ids.length} note(s) de frais — ${label}`,
+      commentRequired: false,
+      placeholder: 'Référence de virement ou commentaire optionnel (ex. Virement SEPA mensuel)...',
+      comment: ''
+    });
+  }
+
+  closeDecisionModal(): void {
+    this.decisionModal.set(null);
+  }
+
+  submitDecision(): void {
+    const modal = this.decisionModal();
+    if (!modal || this.isSubmittingDecision()) return;
+    if (modal.commentRequired && !modal.comment.trim()) {
+      this.alertService.displayMessage('Motif requis', 'Veuillez indiquer un motif pour refuser cette note de frais.', 'warning');
       return;
     }
-    this.expenseService.bulkReimburse(summary.toReimburseIds).subscribe({
-      next: () => {
-        this.alertService.success(`Notes de frais de ${summary.userName} marquées comme remboursées.`);
-        this.loadExpenses();
-      },
-      error: () => this.alertService.displayMessage('Erreur', 'Erreur lors du remboursement groupé.', 'error')
-    });
+
+    this.isSubmittingDecision.set(true);
+    if (modal.mode === 'SINGLE' && modal.expense?.id) {
+      this.expenseService.updateReimbursement(modal.expense.id, modal.targetStatus, modal.comment).subscribe({
+        next: () => {
+          this.isSubmittingDecision.set(false);
+          this.decisionModal.set(null);
+          this.alertService.success('Statut de la note de frais mis à jour.');
+          this.loadExpenses();
+        },
+        error: (err) => {
+          this.isSubmittingDecision.set(false);
+          this.alertService.displayMessage('Erreur', err?.error?.message || 'Erreur lors de la mise à jour.', 'error');
+        }
+      });
+    } else if (modal.mode === 'BULK' && modal.bulkIds?.length) {
+      this.expenseService.bulkReimburse(modal.bulkIds, modal.comment).subscribe({
+        next: () => {
+          this.isSubmittingDecision.set(false);
+          this.decisionModal.set(null);
+          this.alertService.success(`${modal.bulkIds!.length} note(s) de frais marquée(s) comme remboursée(s).`);
+          this.loadExpenses();
+        },
+        error: (err) => {
+          this.isSubmittingDecision.set(false);
+          this.alertService.displayMessage('Erreur', err?.error?.message || 'Erreur lors du remboursement groupé.', 'error');
+        }
+      });
+    }
+  }
+
+  reimburseLawyerApproved(summary: LawyerSummary): void {
+    this.openBulkReimburse(
+      summary.reimbursableIds,
+      `${summary.userName} (${summary.approvedAmount.toFixed(2)} ${this.currencySymbol()})`
+    );
   }
 
   reimburseSelected(): void {
     const ids = Array.from(this.selectedIds());
-    if (!ids.length) return;
-    if (!confirm(`Marquer ${ids.length} note(s) de frais sélectionnée(s) comme remboursées ?`)) return;
-    this.expenseService.bulkReimburse(ids).subscribe({
-      next: () => {
-        this.alertService.success(`${ids.length} note(s) de frais marquée(s) comme remboursée(s).`);
-        this.loadExpenses();
-      },
-      error: () => this.alertService.displayMessage('Erreur', 'Erreur lors du remboursement groupé.', 'error')
-    });
+    this.openBulkReimburse(ids, 'Sélection manuelle');
   }
 
   previewReceipt(exp: DossierExpense): void {

@@ -2,6 +2,15 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { ExpenseCategoryService } from './expense-category.service';
+
+export type ExpenseWorkflowStatus =
+  | 'NOT_APPLICABLE'
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'REIMBURSED'
+  | 'TO_REIMBURSE';
 
 export interface DossierExpense {
   id?: number;
@@ -25,8 +34,11 @@ export interface DossierExpense {
   paidByType: 'LAWYER' | 'CABINET';
   paidByUserId?: string | null;
   paidByUserName?: string | null;
-  reimbursementStatus?: 'NOT_APPLICABLE' | 'TO_REIMBURSE' | 'REIMBURSED';
+  reimbursementStatus?: ExpenseWorkflowStatus;
   reimbursedAt?: string | null;
+  workflowComment?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
   invoiceTitle?: string | null;
   invoiceDescription?: string | null;
   showCategoryOnInvoice?: boolean;
@@ -50,6 +62,7 @@ export const EXPENSE_CATEGORIES: Array<{ code: string; label: string; defaultVat
 })
 export class DossierExpenseService {
   private readonly http = inject(HttpClient);
+  private readonly expenseCategoryService = inject(ExpenseCategoryService);
   private readonly apiUrl = environment.apiUrl + 'dossier-expenses';
 
   getByDossier(dossierId: number): Observable<DossierExpense[]> {
@@ -106,17 +119,22 @@ export class DossierExpenseService {
     return this.http.get(`${this.apiUrl}/${id}/receipt?inline=${inline}`, { responseType: 'blob' });
   }
 
-  updateReimbursement(id: number, reimbursementStatus: 'TO_REIMBURSE' | 'REIMBURSED'): Observable<DossierExpense> {
-    return this.http.patch<DossierExpense>(`${this.apiUrl}/${id}/reimbursement`, { reimbursementStatus });
+  updateReimbursement(id: number, reimbursementStatus: ExpenseWorkflowStatus, comment?: string): Observable<DossierExpense> {
+    return this.http.patch<DossierExpense>(`${this.apiUrl}/${id}/reimbursement`, {
+      reimbursementStatus,
+      comment: comment || ''
+    });
   }
 
-  bulkReimburse(ids: number[]): Observable<DossierExpense[]> {
-    return this.http.post<DossierExpense[]>(`${this.apiUrl}/reimbursements/bulk`, ids);
+  bulkReimburse(ids: number[], comment?: string): Observable<DossierExpense[]> {
+    return this.http.post<DossierExpense[]>(`${this.apiUrl}/reimbursements/bulk`, {
+      ids,
+      comment: comment || ''
+    });
   }
 
   getCategoryLabel(code?: string): string {
-    if (!code) return 'Autre';
-    const found = EXPENSE_CATEGORIES.find(c => c.code === code);
-    return found ? found.label : code;
+    this.expenseCategoryService.ensureLoaded();
+    return this.expenseCategoryService.getLabel(code);
   }
 }
