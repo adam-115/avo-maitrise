@@ -1,12 +1,12 @@
-/* Navigation items — Style Swift Check (Pill active Vert Émeraude solide sur Nuit Profonde) */
+/* Navigation items — SI LÉGAL : Bleu Ardoise profond + Pill active Or Champagne */
 .nav-item {
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.62rem 0.85rem;
+  padding: 0.65rem 0.9rem;
   border-radius: 0.75rem;
-  font-size: 0.82rem;
+  font-size: 0.83rem;
   font-weight: 500;
   cursor: pointer;
   border: 1px solid transparent;
@@ -14,33 +14,33 @@
 }
 
 .nav-item-idle {
-  color: #cbd5e1;
+  color: #d6dfe9;
 }
 
 .nav-item-idle svg {
-  color: #94a3b8;
+  color: #9cb0c5;
   transition: color 0.16s ease;
 }
 
 .nav-item-idle:hover {
-  background-color: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
+  background-color: rgba(223, 197, 141, 0.11);
+  color: #fdfbf7;
 }
 
 .nav-item-idle:hover svg {
-  color: #34d399;
+  color: #dfc58d;
 }
 
 .nav-item-active {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #e2ca95 0%, #c8a764 100%);
+  color: #142438;
   font-weight: 700;
-  border-color: rgba(110, 231, 183, 0.35);
-  box-shadow: 0 4px 16px -3px rgba(16, 185, 129, 0.45);
+  border-color: rgba(243, 232, 205, 0.5);
+  box-shadow: 0 4px 16px -4px rgba(200, 167, 100, 0.45);
 }
 
 .nav-item-active svg {
-  color: #ffffff;
+  color: #142438;
 }
 
 /* Mode sidebar repliée (icônes uniquement) sur desktop (lg+) */
@@ -61,7 +61,7 @@
     gap: 0;
   }
 
-  nav.sidebar-collapsed a > span {
+  nav.sidebar-collapsed a>span {
     display: none;
   }
 }

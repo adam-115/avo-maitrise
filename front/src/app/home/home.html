@@ -4,7 +4,7 @@
         class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs lg:hidden transition-opacity">
     </div>
 
-    <!-- Main Navigation Sidebar (Nuit Profonde #0d1526 + Pill Active Émeraude) -->
+    <!-- Main Navigation Sidebar (Bleu Ardoise Profond #182E49 + Pill Active Or Champagne) -->
     <aside
         [ngClass]="{
           'translate-x-0 ease-out': isSidebarOpen,
@@ -12,22 +12,22 @@
           'lg:w-20': isSidebarCollapsed,
           'lg:w-64': !isSidebarCollapsed
         }"
-        class="fixed inset-y-0 start-0 z-50 w-64 bg-[#0d1526] text-slate-200 flex flex-col shadow-2xl lg:shadow-none transform transition-all duration-200 lg:!translate-x-0 lg:static lg:flex-shrink-0 select-none border-e border-white/5">
+        class="fixed inset-y-0 start-0 z-50 w-64 bg-[#182e49] text-slate-200 flex flex-col shadow-2xl lg:shadow-none transform transition-all duration-200 lg:!translate-x-0 lg:static lg:flex-shrink-0 select-none border-e border-[#244062]">
 
         <!-- Brand & Header Container -->
-        <div class="border-b border-white/[0.07] flex flex-col items-center relative gap-3 transition-all"
-            [ngClass]="isSidebarCollapsed ? 'p-3 lg:px-2.5 lg:py-4' : 'px-4 py-4'">
+        <div class="border-b border-white/[0.08] flex flex-col items-center relative gap-3 transition-all"
+            [ngClass]="isSidebarCollapsed ? 'p-3 lg:px-2.5 lg:py-4' : 'px-4 py-5'">
             <div class="flex items-center justify-between w-full gap-2" [class.lg:flex-col]="isSidebarCollapsed">
                 <a (click)="navigateToHome()" class="flex items-center gap-3 cursor-pointer group min-w-0"
                     [title]="cabinetName">
-                    <div class="h-10 w-10 rounded-xl bg-white p-1 flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0 group-hover:scale-105 transition-transform duration-200">
+                    <div class="h-10 w-10 rounded-xl bg-[#fdfbf7] p-1 flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0 group-hover:scale-105 transition-transform duration-200">
                         <img [src]="cabinetLogoSrc" [alt]="cabinetName"
                             class="max-h-full max-w-full object-contain">
                     </div>
                     <div class="flex flex-col min-w-0" [class.lg:hidden]="isSidebarCollapsed">
                         <span
-                            class="text-[15px] font-extrabold tracking-tight text-white group-hover:text-emerald-400 transition-colors truncate">{{ cabinetName }}</span>
-                        <span class="text-[10px] font-semibold text-emerald-400/80 uppercase tracking-[0.12em] truncate">{{
+                            class="text-[15.5px] font-extrabold tracking-tight text-[#fdfbf7] group-hover:text-[#dfc58d] transition-colors truncate">{{ cabinetName }}</span>
+                        <span class="text-[10px] font-semibold text-[#dfc58d]/90 uppercase tracking-[0.12em] truncate">{{
                             cabinetBadge || ('MENU.CABINET_BADGE' | translate) }}</span>
                     </div>
                 </a>
@@ -58,12 +58,12 @@
             <div class="lg:hidden w-full relative flex items-center p-1 bg-white/5 rounded-lg border border-white/10">
                 <select (change)="changeLanguage($event)" [value]="currentLang"
                     class="w-full ps-2.5 pe-7 py-1 bg-transparent border-none text-xs text-slate-200 focus:ring-0 cursor-pointer font-semibold appearance-none outline-none">
-                    <option value="fr" class="bg-[#0d1526] text-white">{{ 'LANGUAGE.FR' | translate }}</option>
-                    <option value="en" class="bg-[#0d1526] text-white">{{ 'LANGUAGE.EN' | translate }}</option>
-                    <option value="es" class="bg-[#0d1526] text-white">{{ 'LANGUAGE.ES' | translate }}</option>
-                    <option value="de" class="bg-[#0d1526] text-white">{{ 'LANGUAGE.DE' | translate }}</option>
-                    <option value="it" class="bg-[#0d1526] text-white">{{ 'LANGUAGE.IT' | translate }}</option>
-                    <option value="ar" class="bg-[#0d1526] text-white">{{ 'LANGUAGE.AR' | translate }}</option>
+                    <option value="fr" class="bg-[#182e49] text-white">{{ 'LANGUAGE.FR' | translate }}</option>
+                    <option value="en" class="bg-[#182e49] text-white">{{ 'LANGUAGE.EN' | translate }}</option>
+                    <option value="es" class="bg-[#182e49] text-white">{{ 'LANGUAGE.ES' | translate }}</option>
+                    <option value="de" class="bg-[#182e49] text-white">{{ 'LANGUAGE.DE' | translate }}</option>
+                    <option value="it" class="bg-[#182e49] text-white">{{ 'LANGUAGE.IT' | translate }}</option>
+                    <option value="ar" class="bg-[#182e49] text-white">{{ 'LANGUAGE.AR' | translate }}</option>
                 </select>
             </div>
         </div>
@@ -270,18 +270,18 @@
         </nav>
 
         <!-- Sidebar Footer (Style Swift Check : Sobre, compact, badge rôle ambre) -->
-        <div class="border-t border-white/[0.07] bg-[#0a101f]"
+        <div class="border-t border-white/[0.08] bg-[#13253b]"
             [ngClass]="isSidebarCollapsed ? 'p-2.5' : 'px-3.5 py-3'">
             <div [ngClass]="isSidebarCollapsed ? 'lg:flex-col lg:gap-2' : 'justify-between'"
                 class="flex items-center gap-2.5">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="relative flex-shrink-0" [title]="username">
                         <div
-                            class="w-8 h-8 rounded-lg bg-slate-800 border border-white/10 text-emerald-400 font-bold text-xs flex items-center justify-center">
+                            class="w-8 h-8 rounded-lg bg-[#233d5b] border border-[#dfc58d]/30 text-[#dfc58d] font-bold text-xs flex items-center justify-center">
                             {{ userInitials }}
                         </div>
                         <span
-                            class="absolute -bottom-0.5 -end-0.5 w-2 h-2 bg-emerald-500 border-[1.5px] border-[#0a101f] rounded-full"></span>
+                            class="absolute -bottom-0.5 -end-0.5 w-2 h-2 bg-emerald-500 border-[1.5px] border-[#13253b] rounded-full"></span>
                     </div>
                     <div class="min-w-0" [class.lg:hidden]="isSidebarCollapsed">
                         <p class="text-xs font-bold text-white truncate">{{ username }}</p>
@@ -341,19 +341,19 @@
         <!-- Router Outlet Content Canvas with Clean Sticky Topbar -->
         <main class="flex-1 overflow-y-auto bg-slate-50 relative flex flex-col">
 
-            <!-- Desktop Topbar (Blanc Pur, Ultra-Lisible) -->
-            <header class="hidden lg:flex items-center justify-between gap-4 px-7 py-3 bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+            <!-- Desktop Topbar (Blanc Cassé, Bordure Beige Doux, Ultra-Lisible) -->
+            <header class="hidden lg:flex items-center justify-between gap-4 px-7 py-3.5 bg-[#fdfbf7]/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
                 <!-- Section & Date -->
                 <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                    <h2 class="text-sm font-extrabold text-slate-900 tracking-tight truncate">{{ currentSectionLabel }}</h2>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#c8a764] shrink-0"></span>
+                    <h2 class="text-base font-extrabold text-slate-900 tracking-tight truncate">{{ currentSectionLabel }}</h2>
                     <span class="h-3.5 w-px bg-slate-200"></span>
-                    <span class="text-xs font-medium text-slate-400 capitalize truncate">{{ todayFormatted }}</span>
+                    <span class="text-xs font-medium text-slate-500 capitalize truncate">{{ todayFormatted }}</span>
                 </div>
 
                 <!-- Center Search Bar Ctrl+K -->
                 <button type="button" (click)="openCommandPalette()"
-                    class="flex-1 max-w-md flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-emerald-400 text-slate-500 hover:text-slate-800 transition-all cursor-pointer">
+                    class="flex-1 max-w-md flex items-center justify-between gap-3 px-4 py-2 rounded-xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-amber-400 text-slate-500 hover:text-slate-900 transition-all cursor-pointer">
                     <span class="flex items-center gap-2 text-xs font-medium truncate">
                         <svg class="w-4 h-4 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -369,7 +369,7 @@
                 <!-- Right Utilities : Dictée Rapide + Langue -->
                 <div class="flex items-center gap-2.5 shrink-0">
                     <a routerLink="/home/dictee-rapide"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl btn-emerald text-xs font-bold cursor-pointer">
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl btn-gold text-xs font-bold cursor-pointer">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />

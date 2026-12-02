@@ -1,7 +1,12 @@
 /* ==========================================================================
-   AVO-MAÎTRISE — MIDNIGHT & VIBRANT EMERALD DESIGN SYSTEM
-   Inspiré par l'élégance chirurgicale : Nuit Profonde (#0d1526) • Émeraude (#10b981)
-   • Blanc Neige (#f8fafc) • Accents Bleu Ciel (#0ea5e9)
+   SI LÉGAL — DESIGN SYSTEM PRESTIGE JURIDIQUE
+   Palette :
+   • Menu latéral & Boutons principaux : Bleu Ardoise (#182E49 / #1F3A56)
+   • Fond général                      : Ivoire très clair (#F6F3EC)
+   • Cartes & espaces de travail       : Blanc cassé (#FDFBF7)
+   • Actions secondaires & statuts     : Vert Sauge (#5F846E / #EDF3EF)
+   • Séparateurs & bordures            : Beige Doux (#E5DDD0 / #D6CBB9)
+   • Accent signature (actif / focus)  : Or Champagne (#D6BA7E / #C5A35E)
    ========================================================================== */
 @import "tailwindcss";
 
@@ -9,76 +14,118 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  /* Snow White Canvas & Deep Ink Midnight Neutrals */
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e5e9f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #162033;
-  --color-slate-900: #0d1526;
-  --color-slate-950: #080e1a;
+  /* Ivoire très clair lumineux, Beige doux & Encre Ardoise */
+  --color-slate-50: #faf9f6;
+  --color-slate-100: #f4f1ea;
+  --color-slate-200: #ece7de;
+  --color-slate-300: #ded7ca;
+  --color-slate-400: #9c9487;
+  --color-slate-500: #706a60;
+  --color-slate-600: #4c4a45;
+  --color-slate-700: #333c47;
+  --color-slate-800: #1e3148;
+  --color-slate-900: #142438;
+  --color-slate-950: #0d1826;
 
-  /* Primary Brand Action -> Vibrant Emerald Mint (Cohérence totale sur tous les écrans) */
-  --color-indigo-50: #ecfdf5;
-  --color-indigo-100: #d1fae5;
-  --color-indigo-200: #a7f3d0;
-  --color-indigo-300: #6ee7b7;
-  --color-indigo-400: #34d399;
-  --color-indigo-500: #10b981;
-  --color-indigo-600: #059669;
-  --color-indigo-700: #047857;
-  --color-indigo-800: #065f46;
-  --color-indigo-900: #064e3b;
-  --color-indigo-950: #022c22;
+  --color-gray-50: #faf9f6;
+  --color-gray-100: #f4f1ea;
+  --color-gray-200: #ece7de;
+  --color-gray-300: #ded7ca;
+  --color-gray-400: #998f80;
+  --color-gray-500: #6e675d;
+  --color-gray-600: #4c4a45;
+  --color-gray-700: #333c47;
+  --color-gray-800: #1e3148;
+  --color-gray-900: #142438;
 
-  /* Secondary Action -> Crisp Sky Azure (Boutons secondaires doux type "Tester / Reconstruire") */
-  --color-blue-50: #f0f9ff;
-  --color-blue-100: #e0f2fe;
-  --color-blue-200: #bae6fd;
-  --color-blue-500: #0ea5e9;
-  --color-blue-600: #0284c7;
-  --color-blue-700: #0369a1;
+  /* Boutons principaux & Marque -> Bleu Ardoise */
+  --color-indigo-50: #edf1f6;
+  --color-indigo-100: #dbe4ee;
+  --color-indigo-200: #b8c9dc;
+  --color-indigo-300: #8ca8c7;
+  --color-indigo-400: #5a7fa6;
+  --color-indigo-500: #2e4f73;
+  --color-indigo-600: #1f3a56;
+  --color-indigo-700: #162b42;
+  --color-indigo-800: #102033;
+  --color-indigo-900: #0c1826;
+  --color-indigo-950: #08101a;
 
-  /* Sky Cyan Accents */
-  --color-cyan-50: #f0f9ff;
-  --color-cyan-100: #e0f2fe;
-  --color-cyan-200: #bae6fd;
-  --color-cyan-300: #7dd3fc;
-  --color-cyan-400: #38bdf8;
-  --color-cyan-500: #0ea5e9;
-  --color-cyan-600: #0284c7;
-  --color-cyan-700: #0369a1;
-  --color-cyan-800: #075985;
-  --color-cyan-900: #0c4a6e;
-  --color-cyan-950: #082f49;
+  /* Bleu Ardoise Doux */
+  --color-blue-50: #eef2f6;
+  --color-blue-100: #dde6ef;
+  --color-blue-200: #bfcfe0;
+  --color-blue-500: #3a5d82;
+  --color-blue-600: #264566;
+  --color-blue-700: #1b344f;
 
-  /* Pure Vibrant Emerald */
-  --color-emerald-50: #ecfdf5;
-  --color-emerald-100: #d1fae5;
-  --color-emerald-200: #a7f3d0;
-  --color-emerald-400: #34d399;
-  --color-emerald-500: #10b981;
-  --color-emerald-600: #059669;
-  --color-emerald-700: #047857;
+  /* Cyan / Bleu-Gris Doux */
+  --color-cyan-50: #eef3f5;
+  --color-cyan-100: #dde7eb;
+  --color-cyan-200: #bed2da;
+  --color-cyan-300: #94b5c2;
+  --color-cyan-400: #6a93a3;
+  --color-cyan-500: #4b7485;
+  --color-cyan-600: #385c6b;
+  --color-cyan-700: #2a4754;
+  --color-cyan-800: #1f3640;
+  --color-cyan-900: #162830;
+  --color-cyan-950: #0e1a20;
 
-  /* Crisp Coral Rose (Alertes & Badges Critiques) */
-  --color-rose-50: #fff1f2;
-  --color-rose-100: #ffe4e6;
-  --color-rose-200: #fecdd3;
-  --color-rose-500: #f43f5e;
-  --color-rose-600: #e11d48;
-  --color-rose-700: #be123c;
+  /* Actions secondaires & Statuts positifs -> Vert Sauge */
+  --color-emerald-50: #eef4f0;
+  --color-emerald-100: #dce8e0;
+  --color-emerald-200: #bad1c3;
+  --color-emerald-300: #95b8a3;
+  --color-emerald-400: #769e86;
+  --color-emerald-500: #5f846e;
+  --color-emerald-600: #4c6f5b;
+  --color-emerald-700: #3b5948;
+  --color-emerald-800: #2d4538;
+  --color-emerald-900: #203329;
+
+  --color-teal-50: #eef4f0;
+  --color-teal-100: #dce8e0;
+  --color-teal-200: #bad1c3;
+  --color-teal-500: #5f846e;
+  --color-teal-600: #4c6f5b;
+  --color-teal-700: #3b5948;
+
+  /* Or Champagne / Sable Doré (Accents & Badges Chaleureux) */
+  --color-amber-50: #faf5e8;
+  --color-amber-100: #f3e8cd;
+  --color-amber-200: #e5d09e;
+  --color-amber-300: #d8ba78;
+  --color-amber-400: #cca85f;
+  --color-amber-500: #b89249;
+  --color-amber-600: #9a7736;
+  --color-amber-700: #7c5e28;
+  --color-amber-800: #61481e;
+
+  /* Terracotta / Rose Sourd (Alertes & Erreurs Élégantes) */
+  --color-rose-50: #fbf0ee;
+  --color-rose-100: #f6dfdb;
+  --color-rose-200: #ebc0b9;
+  --color-rose-500: #c85a4d;
+  --color-rose-600: #b0463a;
+  --color-rose-700: #91362c;
+  --color-rose-800: #752a22;
+
+  /* Violet -> Ardoise Prune Doux */
+  --color-violet-50: #f2f1f6;
+  --color-violet-100: #e5e2ee;
+  --color-violet-200: #ccc6dd;
+  --color-violet-600: #4b476e;
+  --color-violet-700: #3a3757;
 }
 
 @layer base {
-  html {
+
+  html,
+  body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #faf9f6;
+    color: #142438;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -90,6 +137,7 @@
   h4 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
+    color: #142438;
   }
 
   table td,
@@ -101,61 +149,99 @@
     letter-spacing: 0.05em;
   }
 
-  /* Anneau de focus vert émeraude net */
+  /* Anneau de focus Bleu Ardoise doux */
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible,
   button:focus-visible {
-    outline: 2px solid rgba(16, 185, 129, 0.45);
+    outline: 2px solid rgba(31, 58, 86, 0.35);
     outline-offset: 1px;
   }
 }
 
-/* Signature visuelle : Bannière Nuit Profonde -> Forêt Émeraude */
-.swift-hero {
-  background: linear-gradient(115deg, #0d1526 0%, #0f1f30 54%, #064e3b 100%);
+/* Harmonisation globale : Cartes Blanc Pur (#FFFFFF) & Bordures Beige Très Doux */
+.bg-white {
+  background-color: #ffffff;
 }
 
-/* Bouton primaire Émeraude Vibrant */
-.btn-emerald {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 14px -3px rgba(16, 185, 129, 0.42);
+/* Respiration & légèreté des cartes (bordures beige doux au lieu de traits épais) */
+.rounded-2xl.border-2.border-slate-300,
+.rounded-3xl.border-2.border-slate-300 {
+  border-width: 1px;
+  border-color: #ece7de;
+  box-shadow: 0 2px 12px -4px rgba(20, 36, 56, 0.05);
+}
+
+/* En-têtes de tableaux ivoire très léger */
+table thead {
+  background-color: #f7f5f0;
+}
+
+/* Signature visuelle : Bannière Bleu Ardoise profond */
+.swift-hero {
+  background: linear-gradient(120deg, #162a43 0%, #1f3a56 60%, #2a4968 100%);
+}
+
+/* Bouton primaire Bleu Ardoise (remplace l'ancien vert fluo) */
+.btn-emerald,
+.btn-primary-slate {
+  background: linear-gradient(135deg, #244363 0%, #182e49 100%);
+  color: #fdfbf7;
+  box-shadow: 0 4px 14px -3px rgba(24, 46, 73, 0.35);
   transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.btn-emerald:hover {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
-  box-shadow: 0 8px 20px -4px rgba(16, 185, 129, 0.5);
+.btn-emerald:hover,
+.btn-primary-slate:hover {
+  background: linear-gradient(135deg, #1b344f 0%, #112236 100%);
+  box-shadow: 0 8px 20px -4px rgba(24, 46, 73, 0.45);
   transform: translateY(-1px);
 }
 
-.btn-emerald:active {
+.btn-emerald:active,
+.btn-primary-slate:active {
   transform: translateY(0) scale(0.98);
 }
 
-/* Bouton secondaire Bleu Ciel doux */
-.btn-sky-soft {
-  background-color: #f0f9ff;
-  color: #0284c7;
-  border: 1px solid #bae6fd;
+/* Bouton accent Or Champagne (style Custodio Legal) */
+.btn-gold {
+  background: linear-gradient(135deg, #dfc58d 0%, #c6a562 100%);
+  color: #142438;
+  font-weight: 700;
+  box-shadow: 0 4px 12px -3px rgba(198, 165, 98, 0.45);
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-gold:hover {
+  background: linear-gradient(135deg, #d5b776 0%, #b8944f 100%);
+  transform: translateY(-1px);
+}
+
+/* Bouton secondaire Vert Sauge doux */
+.btn-sky-soft,
+.btn-sage-soft {
+  background-color: #eef4f0;
+  color: #3b5948;
+  border: 1px solid #bad1c3;
   transition: all 0.18s ease;
 }
 
-.btn-sky-soft:hover {
-  background-color: #e0f2fe;
-  border-color: #7dd3fc;
-  color: #0369a1;
+.btn-sky-soft:hover,
+.btn-sage-soft:hover {
+  background-color: #dce8e0;
+  border-color: #95b8a3;
+  color: #2d4538;
 }
 
-/* Carte blanche chirurgicale */
+/* Carte Blanc Pur aux bordures Beige Doux */
 .swift-card {
   background-color: #ffffff;
-  border: 1px solid #e5e9f0;
-  box-shadow: 0 1px 2px rgba(13, 21, 38, 0.03), 0 4px 16px -6px rgba(13, 21, 38, 0.04);
+  border: 1px solid #ece7de;
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px rgba(20, 36, 56, 0.03), 0 6px 20px -8px rgba(20, 36, 56, 0.05);
 }
 
-/* Scrollbars discrets */
+/* Scrollbars discrets ton beige */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -166,12 +252,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(153, 143, 128, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.6);
+  background: rgba(110, 103, 93, 0.55);
 }
 
 /* Ajustement proportionnel doux pour écrans laptops 14" et tablettes */
