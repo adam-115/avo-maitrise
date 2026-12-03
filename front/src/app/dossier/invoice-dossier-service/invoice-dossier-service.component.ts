@@ -28,7 +28,7 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
   prestations: InvoiceDossierService[] = [];
   typesOfService: InvoiceTypeOfService[] = [];
   users: User[] = [];
-  
+
   createStatusOptions = [
     InvoiceDossierServiceStatusEnum.A_FACTURE,
     InvoiceDossierServiceStatusEnum.PAS_PRISE_EN_CHARGE
@@ -43,10 +43,10 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
   get currentStatusOptions(): InvoiceDossierServiceStatusEnum[] {
     return this.editingPrestationId ? this.editStatusOptions : this.createStatusOptions;
   }
-  
+
   currentUser: User | null = null;
   selectedDoneByUser: User | null = null;
-  
+
   showModal = false;
   showUserSelectionDialog = false;
   showGenerateInvoiceModal = false;
@@ -59,7 +59,7 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
   isServiceTypeDropdownOpen = false;
   showInvoiceDisplayOptions = false;
   private lastAutoFilledInfo: string | null = null;
-  
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private prestationService = inject(InvoiceDossierServiceService);
@@ -152,7 +152,7 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
   }
 
   loadUsers(): void {
-    this.userService.getAll().subscribe({
+    this.userService.findAll(0, 500).subscribe({
       next: (res: any) => {
         this.users = res.content || res || [];
         const username = this.keycloakService.getUsername();
@@ -171,8 +171,8 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
 
   loadPrestations(): void {
     if (!this.dossierId) return;
-    
-    this.prestationService['http'].get<any>(`${this.prestationService['apiUrl']}/search?dossier.id=${this.dossierId}`).subscribe({
+
+    this.prestationService['http'].get<any>(`${this.prestationService['apiUrl']}/search?dossier.id=${this.dossierId}&size=1000&sort=serviceDate,desc&sort=id,desc`).subscribe({
       next: (res) => {
         this.prestations = res.content || [];
       },
@@ -181,7 +181,7 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
   }
 
   loadTypesOfService(): void {
-    this.typeOfService.getAll().subscribe({
+    this.typeOfService.findAll(0, 500).subscribe({
       next: (res: any) => {
         this.typesOfService = res.content || [];
       },
@@ -191,7 +191,7 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
 
   openAddModal(): void {
     this.editingPrestationId = null;
-    this.prestationForm.reset({ 
+    this.prestationForm.reset({
       serviceDate: this.getTodayDateString(),
       nbrOfMinutes: 5,
       status: InvoiceDossierServiceStatusEnum.A_FACTURE,
@@ -222,8 +222,8 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
 
     let sDate = this.getTodayDateString();
     if (prestation.serviceDate) {
-      sDate = typeof prestation.serviceDate === 'string' 
-        ? prestation.serviceDate.substring(0, 10) 
+      sDate = typeof prestation.serviceDate === 'string'
+        ? prestation.serviceDate.substring(0, 10)
         : new Date(prestation.serviceDate).toISOString().split('T')[0];
     } else if (prestation.creationDate) {
       sDate = typeof prestation.creationDate === 'string'
@@ -405,7 +405,7 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
       this.alertService.displayMessage('Info', 'Aucune prestation à facturer.', 'info');
       return;
     }
-    
+
     this.generatedTimeEntries = this.prestations.map((p) => {
       return {
         invoiceDossierService: p,
@@ -440,7 +440,7 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
 
     const taxRate = 20; // Default VAT
     const totalAmount = subtotalAmount + (subtotalAmount * (taxRate / 100));
-    
+
     const newInvoice: any = {
       status: 'DRAFT',
       issueDate: new Date().toISOString(),
@@ -700,16 +700,16 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
 
   toggleNonFacturable(prestation: InvoiceDossierService): void {
     if (!this.canEditPrestation(prestation) || !prestation.id) return;
-    
-    const targetStatus = prestation.status === InvoiceDossierServiceStatusEnum.PAS_PRISE_EN_CHARGE 
-      ? InvoiceDossierServiceStatusEnum.A_FACTURE 
+
+    const targetStatus = prestation.status === InvoiceDossierServiceStatusEnum.PAS_PRISE_EN_CHARGE
+      ? InvoiceDossierServiceStatusEnum.A_FACTURE
       : InvoiceDossierServiceStatusEnum.PAS_PRISE_EN_CHARGE;
 
     const updated = { ...prestation, status: targetStatus };
     this.prestationService.update(updated).subscribe({
       next: () => {
-        this.alertService.success(targetStatus === InvoiceDossierServiceStatusEnum.PAS_PRISE_EN_CHARGE 
-          ? 'Prestation marquée comme non facturable' 
+        this.alertService.success(targetStatus === InvoiceDossierServiceStatusEnum.PAS_PRISE_EN_CHARGE
+          ? 'Prestation marquée comme non facturable'
           : 'Prestation marquée à facturer');
         this.loadPrestations();
       },

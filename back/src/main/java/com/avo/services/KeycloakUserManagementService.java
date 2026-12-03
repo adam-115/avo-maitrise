@@ -120,10 +120,7 @@ public class KeycloakUserManagementService {
         }
     }
 
-    private static final List<String> APP_ROLES = List.of(
-            "ADMIN", "SUPER_ADMIN", "ASSOCIE", "AVOCAT", "COLLABORATEUR",
-            "SECRETARIAT", "COMPLIANCE_OFFICER", "STANDARD", "CONSULTANT"
-    );
+    private static final java.util.Set<String> APP_ROLES = com.avo.entities.ModuleRole.allManagedKeycloakRoleNames();
 
     /**
      * Met à jour les informations de base et les rôles d'un utilisateur existant.

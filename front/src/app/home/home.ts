@@ -25,6 +25,14 @@ export class Home implements OnInit, OnDestroy {
   private readonly navigationService = inject(NavigationService);
   private readonly keycloakService = inject(KeycloakService);
   private readonly cabinetProfileService = inject(CabinetProfileService);
+
+  hasModule(moduleRole: string): boolean {
+    return this.keycloakService.hasModuleAccess(moduleRole);
+  }
+
+  hasAnyModule(moduleRoles: string[]): boolean {
+    return this.keycloakService.hasAnyRole(moduleRoles);
+  }
   public readonly translate = inject(TranslateService);
   public readonly router = inject(Router);
   public readonly aiStatusService = inject(AiStatusService);

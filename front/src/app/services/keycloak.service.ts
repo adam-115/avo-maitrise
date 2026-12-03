@@ -96,7 +96,19 @@ export class KeycloakService {
 
   hasAnyRole(allowedRoles: string[]): boolean {
     const normalizedUserRoles = this.getUserRoles().map(r => r.replace(/^ROLE_/i, '').toUpperCase());
+    if (normalizedUserRoles.includes('ADMIN') || normalizedUserRoles.includes('SUPER_ADMIN')) {
+      return true;
+    }
     return allowedRoles.some(role => normalizedUserRoles.includes(role.replace(/^ROLE_/i, '').toUpperCase()));
+  }
+
+  hasModuleAccess(moduleRole: string): boolean {
+    return this.hasAnyRole([moduleRole]);
+  }
+
+  isAdmin(): boolean {
+    const normalizedUserRoles = this.getUserRoles().map(r => r.replace(/^ROLE_/i, '').toUpperCase());
+    return normalizedUserRoles.includes('ADMIN') || normalizedUserRoles.includes('SUPER_ADMIN');
   }
 
   isLoggedIn(): boolean {

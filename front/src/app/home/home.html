@@ -100,7 +100,7 @@
                 </a>
 
                 <!-- Messagerie (Optionnel) -->
-                <a *ngIf="mailStatusService.isEnabled$ | async" (click)="navigateToMessagerie()"
+                <a *ngIf="(mailStatusService.isEnabled$ | async) && hasModule('MESSAGERIE')" (click)="navigateToMessagerie()"
                     [ngClass]="activeRoute === paths.MESSAGERIE ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -112,13 +112,13 @@
             </div>
 
             <!-- PÔLE 2 : Gestion Juridique & Documents -->
-            <div class="space-y-1">
+            <div class="space-y-1" *ngIf="hasAnyModule(['DOSSIERS', 'CLIENTS', 'AI_ASSISTANT'])">
                 <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                     {{ 'MENU.SECTION_DOCUMENTS' | translate }}
                 </p>
 
                 <!-- Dossiers -->
-                <a (click)="navigateTODossier()"
+                <a *ngIf="hasModule('DOSSIERS')" (click)="navigateTODossier()"
                     [ngClass]="activeRoute === paths.DOSSIER ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -129,7 +129,7 @@
                 </a>
 
                 <!-- Clients (CRM) -->
-                <a (click)="navigateTOClients()"
+                <a *ngIf="hasModule('CLIENTS')" (click)="navigateTOClients()"
                     [ngClass]="activeRoute === paths.CRM ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -140,7 +140,7 @@
                 </a>
 
                 <!-- Modèles & GED -->
-                <a (click)="navigateToModel()"
+                <a *ngIf="hasModule('DOSSIERS')" (click)="navigateToModel()"
                     [ngClass]="activeRoute === paths.MODEL ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -151,7 +151,7 @@
                 </a>
 
                 <!-- Avocat Assistant IA (Optionnel) -->
-                <a *ngIf="aiStatusService.isAiEnabled$ | async" (click)="navigateToAiAssistant()"
+                <a *ngIf="(aiStatusService.isAiEnabled$ | async) && hasModule('AI_ASSISTANT')" (click)="navigateToAiAssistant()"
                     [ngClass]="activeRoute === paths.AI_ASSISTANT ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -165,13 +165,13 @@
             </div>
 
             <!-- PÔLE 3 : Finances & Conformité -->
-            <div class="space-y-1">
+            <div class="space-y-1" *ngIf="hasAnyModule(['BILLING', 'EXPENSES_APPROVE', 'AML'])">
                 <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                     {{ 'MENU.SECTION_FINANCE' | translate }}
                 </p>
 
                 <!-- Facturation -->
-                <a (click)="navigateToFacturation()"
+                <a *ngIf="hasModule('BILLING')" (click)="navigateToFacturation()"
                     [ngClass]="activeRoute === paths.BILLING ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -182,7 +182,7 @@
                 </a>
 
                 <!-- Tableau de Bord Facturation -->
-                <a (click)="navigateToBillingDashboard()"
+                <a *ngIf="hasModule('BILLING')" (click)="navigateToBillingDashboard()"
                     [ngClass]="activeRoute === paths.BILLING_DASHBOARD ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -193,7 +193,7 @@
                 </a>
 
                 <!-- Récapitulatif TVA collectée -->
-                <a (click)="navigateToVatSummary()"
+                <a *ngIf="hasModule('BILLING')" (click)="navigateToVatSummary()"
                     [ngClass]="activeRoute === 'billing/vat-summary' ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -204,7 +204,7 @@
                 </a>
 
                 <!-- Notes de frais avocats -->
-                <a (click)="navigateToExpenseReimbursements()"
+                <a *ngIf="hasAnyModule(['EXPENSES_APPROVE', 'BILLING'])" (click)="navigateToExpenseReimbursements()"
                     [ngClass]="activeRoute === 'billing/reimbursements' ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -215,7 +215,7 @@
                 </a>
 
                 <!-- Suivi des prestations par avocat -->
-                <a (click)="navigateToPrestationsTracking()"
+                <a *ngIf="hasModule('BILLING')" (click)="navigateToPrestationsTracking()"
                     [ngClass]="activeRoute === 'billing/prestations-tracking' ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -226,7 +226,7 @@
                 </a>
 
                 <!-- Conformité AML -->
-                <a (click)="navigateToAmlCompliance()"
+                <a *ngIf="hasModule('AML')" (click)="navigateToAmlCompliance()"
                     [ngClass]="activeRoute === paths.AML_COMPLIANCE ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -237,7 +237,7 @@
                 </a>
 
                 <!-- Suivi des Diligences -->
-                <a (click)="navigateToClientDiligenceStatusList()"
+                <a *ngIf="hasModule('AML')" (click)="navigateToClientDiligenceStatusList()"
                     [ngClass]="activeRoute === paths.CLIENT_DILIGENCE_STATUS_LIST ? 'nav-item-active' : 'nav-item-idle'"
                     class="nav-item group">
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -249,7 +249,7 @@
             </div>
 
             <!-- PÔLE 4 : Système & Cabinet -->
-            <div class="space-y-1">
+            <div class="space-y-1" *ngIf="hasModule('ADMIN')">
                 <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                     {{ 'MENU.SECTION_SYSTEM' | translate }}
                 </p>

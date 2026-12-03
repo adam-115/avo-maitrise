@@ -465,7 +465,7 @@ export class InvoiceEditorComponent implements OnInit {
         const dossierId = this.invoice()?.dossier?.id;
         if (!dossierId) return;
 
-        this.invoiceDossierServiceService['http'].get<any>(`${this.invoiceDossierServiceService['apiUrl']}/search?dossier.id=${dossierId}`).subscribe({
+        this.invoiceDossierServiceService['http'].get<any>(`${this.invoiceDossierServiceService['apiUrl']}/search?dossier.id=${dossierId}&size=1000&sort=serviceDate,desc&sort=id,desc`).subscribe({
             next: (res) => {
                 const prestations = res.content || [];
                 const eligible = prestations.filter((p: any) =>

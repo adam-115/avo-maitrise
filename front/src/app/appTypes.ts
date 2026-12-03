@@ -1,11 +1,65 @@
 export enum UserRole {
   ADMIN = 'ADMIN',             // Accès complet : configuration AML, gestion utilisateurs
-  ASSOCIE = 'ASSOCIE',         // Accès total aux dossiers, validation des indilgences
+  ASSOCIE = 'ASSOCIE',         // Accès total aux dossiers, validation des diligences
   AVOCAT = 'AVOCAT',           // Gestion de ses propres dossiers et dossiers partagés
   COLLABORATEUR = 'COLLABORATEUR', // Travail sur les dossiers assignés
   SECRETARIAT = 'SECRETARIAT', // Création clients, upload documents, pas d'accès AML critique
   COMPLIANCE_OFFICER = 'COMPLIANCE_OFFICER' // Focus exclusif sur le scoring et les risques
 }
+
+export enum ModuleRole {
+  ADMIN = 'ADMIN',
+  CLIENTS = 'CLIENTS',
+  DOSSIERS = 'DOSSIERS',
+  BILLING = 'BILLING',
+  EXPENSES_APPROVE = 'EXPENSES_APPROVE',
+  AML = 'AML',
+  MESSAGERIE = 'MESSAGERIE',
+  AI_ASSISTANT = 'AI_ASSISTANT',
+  DELETE_DATA = 'DELETE_DATA'
+}
+
+export interface ModuleRoleOption {
+  code: ModuleRole;
+  label: string;
+  desc: string;
+  shortLabel: string;
+}
+
+export const MODULE_ROLE_OPTIONS: ModuleRoleOption[] = [
+  { code: ModuleRole.ADMIN, label: 'Administration (Accès total)', shortLabel: 'Admin', desc: 'Tous les modules + utilisateurs, paramètres, audit & OAuth' },
+  { code: ModuleRole.CLIENTS, label: 'Clients (CRM)', shortLabel: 'Clients', desc: 'Consultation, création et modification des fiches clients' },
+  { code: ModuleRole.DOSSIERS, label: 'Dossiers & Agenda', shortLabel: 'Dossiers', desc: 'Dossiers, tâches, documents, calendrier & saisie notes de frais' },
+  { code: ModuleRole.BILLING, label: 'Facturation & TVA', shortLabel: 'Facturation', desc: 'Factures, tableau de bord financier, TVA & suivi prestations' },
+  { code: ModuleRole.EXPENSES_APPROVE, label: 'Validation Notes de frais', shortLabel: 'Notes de frais', desc: 'Accepter, refuser et rembourser les notes de frais avocats' },
+  { code: ModuleRole.AML, label: 'Conformité AML / KYC', shortLabel: 'AML', desc: 'Vigilance LCB-FT, diligences et filtrage sanctions/PEP' },
+  { code: ModuleRole.MESSAGERIE, label: 'Messagerie intégrée', shortLabel: 'Messagerie', desc: 'Boîte mail cabinet et classement des emails dans les dossiers' },
+  { code: ModuleRole.AI_ASSISTANT, label: 'Avocat Assistant IA', shortLabel: 'Assistant IA', desc: 'Recherche sémantique, analyse de pièces et synthèse IA' },
+  { code: ModuleRole.DELETE_DATA, label: 'Suppression définitive', shortLabel: 'Suppression', desc: 'Autorise la suppression / restauration de clients et dossiers' }
+];
+
+export const PROFILE_MODULE_PRESETS: Record<string, ModuleRole[]> = {
+  ADMIN: [ModuleRole.ADMIN],
+  ASSOCIE: [
+    ModuleRole.CLIENTS, ModuleRole.DOSSIERS, ModuleRole.BILLING,
+    ModuleRole.EXPENSES_APPROVE, ModuleRole.AML, ModuleRole.MESSAGERIE,
+    ModuleRole.AI_ASSISTANT, ModuleRole.DELETE_DATA
+  ],
+  AVOCAT: [
+    ModuleRole.CLIENTS, ModuleRole.DOSSIERS, ModuleRole.BILLING,
+    ModuleRole.EXPENSES_APPROVE, ModuleRole.AML, ModuleRole.MESSAGERIE,
+    ModuleRole.AI_ASSISTANT, ModuleRole.DELETE_DATA
+  ],
+  COLLABORATEUR: [
+    ModuleRole.CLIENTS, ModuleRole.DOSSIERS, ModuleRole.MESSAGERIE, ModuleRole.AI_ASSISTANT
+  ],
+  SECRETARIAT: [
+    ModuleRole.CLIENTS, ModuleRole.DOSSIERS, ModuleRole.MESSAGERIE
+  ],
+  COMPLIANCE_OFFICER: [
+    ModuleRole.CLIENTS, ModuleRole.AML
+  ]
+};
 
 export interface User {
   id: string | number;
@@ -14,6 +68,7 @@ export interface User {
   firstName: string;
   lastName: string;
   role: UserRole;
+  roles?: string[];
 
   photo?: Document;
   photoBlob?: string; // Représente la photo en base64 ou sous forme de blob textuel

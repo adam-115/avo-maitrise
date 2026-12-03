@@ -167,12 +167,24 @@
         <select [(ngModel)]="selectedRole" (ngModelChange)="applyFilters()" 
           class="w-full appearance-none pl-3.5 pr-9 py-2.5 bg-white border-2 border-slate-300 hover:border-slate-400 focus:border-red-600 focus:ring-4 focus:ring-red-500/10 rounded-xl text-sm font-medium text-slate-800 transition-all outline-none cursor-pointer">
           <option value="">{{ 'USER_MANAGEMENT.ALL_ROLES' | translate }}</option>
-          <option value="ADMIN">{{ 'USER_MANAGEMENT.ADMINISTRATOR' | translate }}</option>
-          <option value="AVOCAT">Avocat</option>
-          <option value="COLLABORATEUR">Collaborateur</option>
-          <option value="SECRETARIAT">Secrétariat</option>
-          <option value="STANDARD">{{ 'USER_MANAGEMENT.STANDARD' | translate }}</option>
-          <option value="CONSULTANT">{{ 'USER_MANAGEMENT.CONSULTANT' | translate }}</option>
+          <optgroup label="Profils métier">
+            <option value="ADMIN">{{ 'USER_MANAGEMENT.ADMINISTRATOR' | translate }}</option>
+            <option value="ASSOCIE">Associé</option>
+            <option value="AVOCAT">Avocat</option>
+            <option value="COLLABORATEUR">Collaborateur</option>
+            <option value="SECRETARIAT">Secrétariat</option>
+            <option value="COMPLIANCE_OFFICER">Conformité (AML)</option>
+          </optgroup>
+          <optgroup label="Accès par module">
+            <option value="BILLING">Module Facturation</option>
+            <option value="EXPENSES_APPROVE">Validation Notes de frais</option>
+            <option value="AML">Module AML / KYC</option>
+            <option value="DOSSIERS">Module Dossiers</option>
+            <option value="CLIENTS">Module Clients (CRM)</option>
+            <option value="MESSAGERIE">Module Messagerie</option>
+            <option value="AI_ASSISTANT">Module Assistant IA</option>
+            <option value="DELETE_DATA">Droit Suppression</option>
+          </optgroup>
         </select>
         <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -269,12 +281,21 @@
               </div>
             </td>
 
-            <!-- Rôle -->
+            <!-- Rôle & Modules -->
             <td class="py-4 px-4">
-              <span [class]="getRoleBadgeClass(user.role)" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-lg border">
-                <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-                <span>{{ user.role }}</span>
-              </span>
+              <div class="flex flex-col items-start gap-1.5">
+                <span [class]="getRoleBadgeClass(user.role)" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-lg border">
+                  <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                  <span>{{ user.role }}</span>
+                </span>
+                <div *ngIf="getUserModuleRoles(user).length > 0" class="flex flex-wrap gap-1 max-w-xs">
+                  <span *ngFor="let mod of getUserModuleRoles(user)"
+                    [ngClass]="mod === 'ADMIN' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                    class="px-1.5 py-0.5 text-[10px] font-bold rounded border">
+                    {{ mod === 'ADMIN' ? 'Tous les modules' : getModuleShortLabel(mod) }}
+                  </span>
+                </div>
+              </div>
             </td>
 
             <!-- Statut + Synchro Keycloak -->

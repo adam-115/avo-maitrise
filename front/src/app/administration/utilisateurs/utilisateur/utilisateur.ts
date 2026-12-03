@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { UtilisateursFormDialog } from '../utilisateurs-form-dialog/utilisateurs-form-dialog';
 import { UserService } from '../../../services/user.service';
 import { AlertService } from '../../../services/alert-service';
-import { User } from '../../../appTypes';
+import { User, MODULE_ROLE_OPTIONS } from '../../../appTypes';
 import { PaginatedResponse } from '../../../services/genericService/abstract-crud.service';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -84,7 +84,11 @@ export class Utilisateur implements OnInit {
     }
 
     if (this.selectedRole) {
-      list = list.filter(u => (u.role || '').toLowerCase() === this.selectedRole.toLowerCase());
+      const target = this.selectedRole.toUpperCase();
+      list = list.filter(u =>
+        (u.role || '').toUpperCase() === target ||
+        (Array.isArray(u.roles) && u.roles.some(r => (r || '').toUpperCase() === target))
+      );
     }
 
     this.filteredUsers = list;
@@ -100,6 +104,18 @@ export class Utilisateur implements OnInit {
     const f = (user.firstName || '').charAt(0).toUpperCase();
     const l = (user.lastName || '').charAt(0).toUpperCase();
     return (f + l) || 'US';
+  }
+
+  getModuleShortLabel(roleCode: string): string {
+    const found = MODULE_ROLE_OPTIONS.find(m => m.code === roleCode.toUpperCase());
+    return found ? found.shortLabel : roleCode;
+  }
+
+  getUserModuleRoles(user: User): string[] {
+    if (Array.isArray(user.roles) && user.roles.length > 0) {
+      return user.roles;
+    }
+    return [];
   }
 
   getRoleBadgeClass(role: string | undefined): string {

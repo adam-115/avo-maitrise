@@ -92,6 +92,7 @@ public class UserService {
      */
     @Transactional
     public UserDTO create(UserDTO dto) {
+        normalizeRoles(dto);
         String temporaryPassword = (dto.getTempPassword() != null && !dto.getTempPassword().trim().isEmpty())
                 ? dto.getTempPassword().trim()
                 : generateSecurePassword(14);
@@ -104,13 +105,14 @@ public class UserService {
     }
 
     /**
-     * Mise à jour d'un utilisateur : met à jour la base locale puis synchronise Keycloak (infos, rôle et keycloakId).
+     * Mise à jour d'un utilisateur : met à jour la base locale puis synchronise Keycloak (infos, rôles modulaires et keycloakId).
      */
     @Transactional
     public UserDTO update(UserDTO dto) {
         AppUser existingUser = repository.findById(dto.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
 
+        normalizeRoles(dto);
         if (dto.getKeycloakId() == null || dto.getKeycloakId().isBlank()) {
             dto.setKeycloakId(existingUser.getKeycloakId());
         }
@@ -123,6 +125,32 @@ public class UserService {
 
         AppUser saved = repository.save(mapper.toEntity(dto));
         return mapper.toDto(saved);
+    }
+
+    private void normalizeRoles(UserDTO dto) {
+        java.util.LinkedHashSet<String> resolved = new java.util.LinkedHashSet<>();
+        if (dto.getRoles() != null && !dto.getRoles().isEmpty()) {
+            for (String r : dto.getRoles()) {
+                if (r != null && !r.isBlank() && com.avo.entities.ModuleRole.isModuleRole(r)) {
+                    resolved.add(r.trim().toUpperCase());
+                }
+            }
+        }
+        if (resolved.isEmpty()) {
+            resolved.addAll(com.avo.entities.ModuleRole.defaultRolesForProfile(dto.getRole()));
+        }
+        if (resolved.contains(com.avo.entities.ModuleRole.ADMIN.name())) {
+            // Si ADMIN est coché, on garde ADMIN (qui ouvre tous les modules)
+            dto.setRoles(List.of(com.avo.entities.ModuleRole.ADMIN.name()));
+            if (dto.getRole() == null || dto.getRole().isBlank()) {
+                dto.setRole("ADMIN");
+            }
+        } else {
+            dto.setRoles(new java.util.ArrayList<>(resolved));
+            if (dto.getRole() == null || dto.getRole().isBlank()) {
+                dto.setRole("AVOCAT");
+            }
+        }
     }
 
     /**
@@ -174,24 +202,31 @@ public class UserService {
                 user.setLastLogin(new Date());
                 changed = true;
             }
+            // Initialisation des rôles modulaires si absents
+            if (user.getRoles() == null || user.getRoles().isEmpty()) {
+                user.setRoles(new java.util.LinkedHashSet<>(com.avo.entities.ModuleRole.defaultRolesForProfile(user.getRole())));
+                changed = true;
+            }
             // Promotion automatique ADMIN si rôle ADMIN dans Keycloak ou listé dans app.bootstrap.admin-usernames
-            if ((keycloakGrantsAdmin || isBootstrapAdmin) && !"ADMIN".equalsIgnoreCase(user.getRole())) {
+            if ((keycloakGrantsAdmin || isBootstrapAdmin)
+                    && (!"ADMIN".equalsIgnoreCase(user.getRole()) || !user.getRoles().contains("ADMIN"))) {
                 log.info("Synchronisation automatique du rôle ADMIN dans app_users pour '{}' (source={})",
                         user.getUsername(), keycloakGrantsAdmin ? "Keycloak" : "bootstrap");
                 user.setRole("ADMIN");
+                user.setRoles(new java.util.LinkedHashSet<>(List.of("ADMIN")));
                 changed = true;
             }
             if (changed) {
                 user = repository.save(user);
-                String dbRole = user.getRole() != null ? user.getRole().trim().toUpperCase() : null;
-                if (dbRole != null && !dbRole.isBlank() && !dbRole.equalsIgnoreCase(detectedRole)) {
+                List<String> rolesToSync = new java.util.ArrayList<>(user.getRoles());
+                if (!rolesToSync.isEmpty()) {
                     try {
-                        keycloakService.syncAppRoles(keycloakSub, List.of(dbRole));
-                        log.info("Rôle '{}' synchronisé automatiquement vers Keycloak pour '{}' (keycloak_id={})",
-                                dbRole, user.getUsername(), keycloakSub);
+                        keycloakService.syncAppRoles(keycloakSub, rolesToSync);
+                        log.info("Rôles {} synchronisés automatiquement vers Keycloak pour '{}' (keycloak_id={})",
+                                rolesToSync, user.getUsername(), keycloakSub);
                     } catch (Exception e) {
-                        log.warn("Impossible de synchroniser le rôle '{}' vers Keycloak pour '{}' : {}",
-                                dbRole, user.getUsername(), e.getMessage());
+                        log.warn("Impossible de synchroniser les rôles {} vers Keycloak pour '{}' : {}",
+                                rolesToSync, user.getUsername(), e.getMessage());
                     }
                 }
             }
@@ -222,6 +257,7 @@ public class UserService {
         provisioned.setFirstName(firstName != null && !firstName.isBlank() ? firstName.trim() : safeUsername);
         provisioned.setLastName(lastName != null && !lastName.isBlank() ? lastName.trim() : "-");
         provisioned.setRole(resolvedRole);
+        provisioned.setRoles(new java.util.LinkedHashSet<>(com.avo.entities.ModuleRole.defaultRolesForProfile(resolvedRole)));
         provisioned.setActive(true);
         provisioned.setLastLogin(new Date());
 
@@ -375,8 +411,14 @@ public class UserService {
         req.setLastName(dto.getLastName());
         req.setEnabled(dto.isActive());
         req.setPassword(temporaryPassword);
-        if (dto.getRole() != null && !dto.getRole().isBlank()) {
-            req.setRoles(List.of(dto.getRole().trim().toUpperCase()));
+        if (dto.getRoles() != null && !dto.getRoles().isEmpty()) {
+            req.setRoles(dto.getRoles().stream()
+                    .filter(r -> r != null && !r.isBlank())
+                    .map(r -> r.trim().toUpperCase())
+                    .distinct()
+                    .toList());
+        } else if (dto.getRole() != null && !dto.getRole().isBlank()) {
+            req.setRoles(com.avo.entities.ModuleRole.defaultRolesForProfile(dto.getRole()));
         }
         return req;
     }

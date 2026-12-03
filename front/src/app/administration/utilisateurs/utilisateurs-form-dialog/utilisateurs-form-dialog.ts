@@ -1,7 +1,13 @@
 import { Component, EventEmitter, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { User, UserRole } from '../../../appTypes';
+import {
+  User,
+  UserRole,
+  ModuleRole,
+  MODULE_ROLE_OPTIONS,
+  PROFILE_MODULE_PRESETS
+} from '../../../appTypes';
 import { UserService } from '../../../services/user.service';
 import { AlertService } from '../../../services/alert-service';
 
@@ -34,11 +40,14 @@ export class UtilisateursFormDialog {
   readonly roleOptions: RoleOption[] = [
     { value: UserRole.ADMIN, label: 'Administrateur', desc: 'Accès complet & gestion utilisateurs' },
     { value: UserRole.ASSOCIE, label: 'Associé', desc: 'Supervision dossiers & validations' },
-    { value: UserRole.AVOCAT, label: 'Avocat', desc: 'Gestion dossiers, clients & suppressions' },
+    { value: UserRole.AVOCAT, label: 'Avocat', desc: 'Gestion dossiers, clients & facturation' },
     { value: UserRole.COLLABORATEUR, label: 'Collaborateur', desc: 'Travail sur les dossiers assignés' },
     { value: UserRole.SECRETARIAT, label: 'Secrétariat', desc: 'Accueil, clients & documents' },
     { value: UserRole.COMPLIANCE_OFFICER, label: 'Conformité (AML)', desc: 'Vigilance LCB-FT & alertes KYC' }
   ];
+
+  readonly moduleOptions = MODULE_ROLE_OPTIONS;
+  selectedModules: Set<string> = new Set<string>(PROFILE_MODULE_PRESETS['AVOCAT']);
 
   private readonly fieldLabels: Record<string, string> = {
     firstName: 'Prénom',
@@ -121,6 +130,10 @@ export class UtilisateursFormDialog {
         address: user.address || '',
         tempPassword: ''
       });
+      const existingRoles = (user.roles && user.roles.length > 0)
+        ? user.roles.map(r => r.toUpperCase())
+        : (PROFILE_MODULE_PRESETS[(user.role || 'AVOCAT').toUpperCase()] || [ModuleRole.CLIENTS, ModuleRole.DOSSIERS]);
+      this.selectedModules = new Set<string>(existingRoles);
     } else {
       this.currentUserId = null;
       this.currentKeycloakId = null;
@@ -140,6 +153,7 @@ export class UtilisateursFormDialog {
         address: '',
         tempPassword: ''
       });
+      this.selectedModules = new Set<string>(PROFILE_MODULE_PRESETS['AVOCAT']);
     }
   }
 
@@ -150,6 +164,58 @@ export class UtilisateursFormDialog {
 
   selectRole(role: UserRole) {
     this.userForm.patchValue({ role });
+    const preset = PROFILE_MODULE_PRESETS[role] || [ModuleRole.CLIENTS, ModuleRole.DOSSIERS];
+    this.selectedModules = new Set<string>(preset);
+  }
+
+  get isAdminSelected(): boolean {
+    return this.selectedModules.has(ModuleRole.ADMIN);
+  }
+
+  isModuleChecked(code: ModuleRole): boolean {
+    if (code === ModuleRole.ADMIN) {
+      return this.selectedModules.has(ModuleRole.ADMIN);
+    }
+    return this.isAdminSelected || this.selectedModules.has(code);
+  }
+
+  toggleModule(code: ModuleRole): void {
+    if (code === ModuleRole.ADMIN) {
+      if (this.selectedModules.has(ModuleRole.ADMIN)) {
+        this.selectedModules.delete(ModuleRole.ADMIN);
+        if (this.userForm.get('role')?.value === UserRole.ADMIN) {
+          this.userForm.patchValue({ role: UserRole.AVOCAT });
+        }
+        // Restaurer un socle par défaut minimal si on décoche ADMIN
+        if (this.selectedModules.size === 0) {
+          this.selectedModules.add(ModuleRole.CLIENTS);
+          this.selectedModules.add(ModuleRole.DOSSIERS);
+        }
+      } else {
+        this.selectedModules = new Set<string>([ModuleRole.ADMIN]);
+        this.userForm.patchValue({ role: UserRole.ADMIN });
+      }
+      return;
+    }
+
+    if (this.isAdminSelected) {
+      // Si ADMIN était coché et qu'on décoche un module spécifique, on bascule en mode personnalisé
+      this.selectedModules = new Set<string>(
+        this.moduleOptions
+          .map(o => o.code)
+          .filter(c => c !== ModuleRole.ADMIN && c !== code)
+      );
+      if (this.userForm.get('role')?.value === UserRole.ADMIN) {
+        this.userForm.patchValue({ role: UserRole.AVOCAT });
+      }
+      return;
+    }
+
+    if (this.selectedModules.has(code)) {
+      this.selectedModules.delete(code);
+    } else {
+      this.selectedModules.add(code);
+    }
   }
 
   onFileSelected(event: any): void {
@@ -214,6 +280,7 @@ export class UtilisateursFormDialog {
       email: formValue.email?.trim(),
       username: formValue.username?.trim(),
       role: formValue.role,
+      roles: Array.from(this.selectedModules),
       barreauId: formValue.barreauId?.trim() || '',
       phoneNumber: formValue.phoneNumber?.trim() || '',
       gsm: formValue.gsm?.trim() || '',

@@ -46,7 +46,7 @@ export class InvoiceFrmComponent implements OnInit {
     selectedDossierData = signal<Dossier | null>(null);
 
     clientDossiers = signal<Dossier[]>([]);
-    
+
     // Time entries & Expenses
     unbilledEntries = signal<any[]>([]);
     unbilledExpenses = signal<Array<DossierExpense & { selected: boolean }>>([]);
@@ -147,14 +147,14 @@ export class InvoiceFrmComponent implements OnInit {
         this.selectedClientId.set(clientId);
         this.showClientDialog.set(false);
         this.loadClientData(clientId);
-        
+
         // Reset dossier selection when client changes
         this.selectedDossierId.set(null);
         this.selectedDossierName.set(null);
         this.selectedDossierData.set(null);
         this.unbilledEntries.set([]);
         this.unbilledExpenses.set([]);
-        
+
         this.loadClientDossiers(clientId);
     }
 
@@ -197,7 +197,7 @@ export class InvoiceFrmComponent implements OnInit {
     onDossierSelected(dossierId: string | number) {
         this.selectedDossierId.set(dossierId);
         this.showDossierDialog.set(false);
-        
+
         const dossier = this.clientDossiers().find(d => String(d.id) === String(dossierId));
         if (dossier) {
             this.selectedDossierData.set(dossier);
@@ -227,10 +227,10 @@ export class InvoiceFrmComponent implements OnInit {
 
     // Prestations
     loadUnbilledPrestations(dossierId: string | number) {
-        this.invoiceDossierServiceService['http'].get<any>(`${this.invoiceDossierServiceService['apiUrl']}/search?dossier.id=${dossierId}`).subscribe({
+        this.invoiceDossierServiceService['http'].get<any>(`${this.invoiceDossierServiceService['apiUrl']}/search?dossier.id=${dossierId}&size=1000&sort=serviceDate,desc&sort=id,desc`).subscribe({
             next: (res) => {
                 const prestations = res.content || res || [];
-                const eligible = prestations.filter((p: any) => 
+                const eligible = prestations.filter((p: any) =>
                     p.status === 'A_FACTURE'
                 );
 

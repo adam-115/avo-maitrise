@@ -77,7 +77,7 @@ export class Crm implements OnInit, OnDestroy {
   restoreInProgress = false;
 
   get canManageDeletion(): boolean {
-    return this.keycloakService.hasAnyRole(['ADMIN', 'SUPER_ADMIN', 'AVOCAT']);
+    return this.keycloakService.hasAnyRole(['ADMIN', 'DELETE_DATA']);
   }
 
   get isFiltered(): boolean {

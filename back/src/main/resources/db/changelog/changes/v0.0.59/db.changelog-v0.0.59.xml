@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="v0.0.59-create-app-user-roles" author="antigravity">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="app_user_roles"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="app_user_roles">
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="role_name" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addPrimaryKey
+                tableName="app_user_roles"
+                columnNames="user_id, role_name"
+                constraintName="pk_app_user_roles"/>
+
+        <addForeignKeyConstraint
+                baseTableName="app_user_roles"
+                baseColumnNames="user_id"
+                referencedTableName="app_users"
+                referencedColumnNames="id"
+                constraintName="fk_app_user_roles_user"
+                onDelete="CASCADE"/>
+
+        <createIndex indexName="idx_app_user_roles_role" tableName="app_user_roles">
+            <column name="role_name"/>
+        </createIndex>
+
+        <!-- Migration automatique des utilisateurs existants vers les rôles modulaires -->
+        <sql>
+            INSERT INTO app_user_roles (user_id, role_name)
+            SELECT id, 'ADMIN' FROM app_users WHERE UPPER(role) IN ('ADMIN', 'SUPER_ADMIN');
+
+            INSERT INTO app_user_roles (user_id, role_name)
+            SELECT id, 'CLIENTS' FROM app_users WHERE UPPER(role) NOT IN ('ADMIN', 'SUPER_ADMIN');
+
+            INSERT INTO app_user_roles (user_id, role_name)
+            SELECT id, 'DOSSIERS' FROM app_users WHERE UPPER(role) NOT IN ('ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER');
+
+            INSERT INTO app_user_roles (user_id, role_name)
+            SELECT id, 'BILLING' FROM app_users WHERE UPPER(role) IN ('ASSOCIE', 'AVOCAT');
+
+            INSERT INTO app_user_roles (user_id, role_name)
+            SELECT id, 'EXPENSES_APPROVE' FROM app_users WHERE UPPER(role) IN ('ASSOCIE', 'AVOCAT');
+
+            INSERT INTO app_user_roles (user_id, role_name)
+            SELECT id, 'AML' FROM app_users WHERE UPPER(role) IN ('ASSOCIE', 'AVOCAT', 'COMPLIANCE_OFFICER');
+
+            INSERT INTO app_user_roles (user_id, role_name)
+            SELECT id, 'MESSAGERIE' FROM app_users WHERE UPPER(role) IN ('ASSOCIE', 'AVOCAT', 'COLLABORATEUR', 'SECRETARIAT');
+
+            INSERT INTO app_user_roles (user_id, role_name)
+            SELECT id, 'AI_ASSISTANT' FROM app_users WHERE UPPER(role) IN ('ASSOCIE', 'AVOCAT', 'COLLABORATEUR');
+
+            INSERT INTO app_user_roles (user_id, role_name)
+            SELECT id, 'DELETE_DATA' FROM app_users WHERE UPPER(role) IN ('ASSOCIE', 'AVOCAT');
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

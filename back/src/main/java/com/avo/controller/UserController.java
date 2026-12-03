@@ -53,11 +53,13 @@ public class UserController {
         return ResponseEntity.ok(service.findById(id));
     }
 
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<UserDTO> create(@Valid @RequestBody UserDTO dto) {
         return ResponseEntity.ok(service.create(dto));
     }
 
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     @PutMapping(value = {"", "/{id}"})
     public ResponseEntity<UserDTO> update(@PathVariable(required = false) Long id, @Valid @RequestBody UserDTO dto) {
         if (id != null && dto.getId() == null) {
@@ -66,30 +68,34 @@ public class UserController {
         return ResponseEntity.ok(service.update(dto));
     }
 
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }
 
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}/disable")
     public ResponseEntity<Void> disableUser(@PathVariable Long id) {
         service.disableUser(id);
         return ResponseEntity.noContent().build();
     }
 
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{id}/reset-password")
     public ResponseEntity<String> resetPassword(@PathVariable Long id) {
         service.resetPassword(id);
         return ResponseEntity.ok("Mot de passe reinitialisé avec succes");
     }
 
-    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'admin', 'super_admin')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{id}/sync-keycloak")
     public ResponseEntity<UserDTO> syncKeycloak(@PathVariable Long id) {
         return ResponseEntity.ok(service.syncWithKeycloak(id));
     }
 
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{id}/reconfigure-otp")
     public ResponseEntity<Void> reconfigureOtp(@PathVariable Long id) {
         service.requireOtpReconfiguration(id);

@@ -81,14 +81,14 @@ public class DossierController {
         return ResponseEntity.ok(service.updateDescription(id, description, audioDocId));
     }
 
-    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'AVOCAT', 'admin', 'super_admin', 'avocat')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'DELETE_DATA')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }
 
-    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'AVOCAT', 'admin', 'super_admin', 'avocat')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'DELETE_DATA')")
     @PostMapping("/{id}/restore")
     public ResponseEntity<DossierDTO> restore(@PathVariable Long id) {
         return ResponseEntity.ok(service.restore(id));
