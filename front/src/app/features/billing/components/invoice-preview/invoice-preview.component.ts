@@ -285,18 +285,30 @@ export class InvoicePreviewComponent implements OnInit {
     });
   }
 
+  private formatDateFr(dateVal?: string | Date | null): string | null {
+    if (!dateVal) return null;
+    const raw = typeof dateVal === 'string' ? dateVal.substring(0, 10) : new Date(dateVal).toISOString().substring(0, 10);
+    const parts = raw.split('-');
+    return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : raw;
+  }
+
   getEntryDisplayTitle(entry: any): string {
     const showCode = entry?.showCodeOnInvoice !== false;
+    const showDate = entry?.showDateOnInvoice !== false;
     const code = entry?.invoiceDossierService?.invoiceTypeOfService?.code || '';
     const typeDesc = entry?.invoiceDossierService?.invoiceTypeOfService?.description || '';
     const customTitle = (entry?.invoiceTitle || '').trim();
+    let titled: string;
     if (customTitle) {
-      return showCode && code ? `${code} - ${customTitle}` : customTitle;
+      titled = showCode && code ? `${code} - ${customTitle}` : customTitle;
+    } else if (showCode && code) {
+      titled = typeDesc ? `${code} - ${typeDesc}` : code;
+    } else {
+      titled = typeDesc || 'Prestation';
     }
-    if (showCode && code) {
-      return typeDesc ? `${code} - ${typeDesc}` : code;
-    }
-    return typeDesc || 'Prestation';
+    const rawDate = entry?.invoiceDate || entry?.invoiceDossierService?.invoiceDate || entry?.invoiceDossierService?.serviceDate || entry?.invoiceDossierService?.creationDate;
+    const dateStr = showDate ? this.formatDateFr(rawDate) : null;
+    return dateStr ? `${dateStr} — ${titled}` : titled;
   }
 
   getEntryDisplayDescription(entry: any): string | null {

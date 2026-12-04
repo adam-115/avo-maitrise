@@ -92,7 +92,9 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
       invoiceDescription: [''],
       showDescriptionOnInvoice: [true],
       showDurationOnInvoice: [true],
-      showCodeOnInvoice: [true]
+      showCodeOnInvoice: [true],
+      invoiceDate: [''],
+      showDateOnInvoice: [true]
     });
   }
 
@@ -199,7 +201,9 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
       invoiceDescription: '',
       showDescriptionOnInvoice: true,
       showDurationOnInvoice: true,
-      showCodeOnInvoice: true
+      showCodeOnInvoice: true,
+      invoiceDate: '',
+      showDateOnInvoice: true
     });
     this.serviceTypeSearch = '';
     this.isServiceTypeDropdownOpen = false;
@@ -242,14 +246,18 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
       invoiceDescription: prestation.invoiceDescription || '',
       showDescriptionOnInvoice: prestation.showDescriptionOnInvoice !== false,
       showDurationOnInvoice: prestation.showDurationOnInvoice !== false,
-      showCodeOnInvoice: prestation.showCodeOnInvoice !== false
+      showCodeOnInvoice: prestation.showCodeOnInvoice !== false,
+      invoiceDate: prestation.invoiceDate ? String(prestation.invoiceDate).substring(0, 10) : '',
+      showDateOnInvoice: prestation.showDateOnInvoice !== false
     });
     const hasCustomDisplay = !!(
       prestation.invoiceTitle ||
       prestation.invoiceDescription ||
+      prestation.invoiceDate ||
       prestation.showDescriptionOnInvoice === false ||
       prestation.showDurationOnInvoice === false ||
-      prestation.showCodeOnInvoice === false
+      prestation.showCodeOnInvoice === false ||
+      prestation.showDateOnInvoice === false
     );
     this.showInvoiceDisplayOptions = hasCustomDisplay;
     const currentType = prestation.invoiceTypeOfService;
@@ -345,14 +353,25 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
     return this.typesOfService.find(t => String(t.id) === String(id));
   }
 
+  private formatDateFr(dateStr?: string | Date | null): string | null {
+    if (!dateStr) return null;
+    const raw = typeof dateStr === 'string' ? dateStr.substring(0, 10) : new Date(dateStr).toISOString().substring(0, 10);
+    const parts = raw.split('-');
+    return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : raw;
+  }
+
   get previewInvoiceTitle(): string {
     const customTitle = (this.prestationForm.get('invoiceTitle')?.value || '').trim();
     const showCode = this.prestationForm.get('showCodeOnInvoice')?.value !== false;
+    const showDate = this.prestationForm.get('showDateOnInvoice')?.value !== false;
     const type = this.selectedTypeForPreview;
     const code = type?.code || '';
     const defaultTitle = type?.description || 'Prestation';
     const baseTitle = customTitle || defaultTitle;
-    return showCode && code ? `${code} - ${baseTitle}` : baseTitle;
+    const titled = showCode && code ? `${code} - ${baseTitle}` : baseTitle;
+    const rawDate = (this.prestationForm.get('invoiceDate')?.value || '').trim() || this.prestationForm.get('serviceDate')?.value;
+    const formattedDate = showDate ? this.formatDateFr(rawDate) : null;
+    return formattedDate ? `${formattedDate} — ${titled}` : titled;
   }
 
   get previewInvoiceDescription(): string | null {
@@ -370,6 +389,7 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
 
   get invoiceDisplaySummary(): string {
     const parts: string[] = [];
+    if (this.prestationForm.get('showDateOnInvoice')?.value !== false) parts.push('Date');
     parts.push((this.prestationForm.get('invoiceTitle')?.value || '').trim() ? 'Titre perso.' : 'Titre auto');
     if (this.prestationForm.get('showCodeOnInvoice')?.value !== false) parts.push('Code');
     if (this.prestationForm.get('showDescriptionOnInvoice')?.value !== false) parts.push('Description');
@@ -415,7 +435,9 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
         invoiceDescription: p.invoiceDescription || null,
         showDescriptionOnInvoice: p.showDescriptionOnInvoice !== false,
         showDurationOnInvoice: p.showDurationOnInvoice !== false,
-        showCodeOnInvoice: p.showCodeOnInvoice !== false
+        showCodeOnInvoice: p.showCodeOnInvoice !== false,
+        invoiceDate: p.invoiceDate || null,
+        showDateOnInvoice: p.showDateOnInvoice !== false
       } as InvoiceTimeEntry;
     });
 
@@ -484,7 +506,9 @@ export class InvoiceDossierServiceComponent implements OnInit, OnChanges {
         invoiceDescription: (formValue.invoiceDescription || '').trim() || null,
         showDescriptionOnInvoice: formValue.showDescriptionOnInvoice !== false,
         showDurationOnInvoice: formValue.showDurationOnInvoice !== false,
-        showCodeOnInvoice: formValue.showCodeOnInvoice !== false
+        showCodeOnInvoice: formValue.showCodeOnInvoice !== false,
+        invoiceDate: (formValue.invoiceDate || '').trim() || null,
+        showDateOnInvoice: formValue.showDateOnInvoice !== false
       };
 
       if (this.editingPrestationId) {

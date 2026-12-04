@@ -42,6 +42,9 @@ public class DossierDTO {
     private String paysJuridiction;
     private String prioriteID;
     private String statutID;
+    private boolean assistanceJudiciaire;
+    @Size(max = 150, message = "La référence d'assistance judiciaire ne doit pas dépasser 150 caractères")
+    private String referenceAssistanceJudiciaire;
     private List<DocumentDTO> documents = new ArrayList<>();
     private Date dateOuverture;
     private Date dateCloture;

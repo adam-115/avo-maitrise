@@ -238,6 +238,13 @@ export class InvoiceFrmComponent implements OnInit {
                     invoiceDossierService: p,
                     nbrOfMinutes: p.nbrOfMinutes || 0,
                     price5min: p.invoiceTypeOfService?.price5min || 0,
+                    invoiceTitle: p.invoiceTitle || null,
+                    invoiceDescription: p.invoiceDescription || null,
+                    showDescriptionOnInvoice: p.showDescriptionOnInvoice !== false,
+                    showDurationOnInvoice: p.showDurationOnInvoice !== false,
+                    showCodeOnInvoice: p.showCodeOnInvoice !== false,
+                    invoiceDate: p.invoiceDate || null,
+                    showDateOnInvoice: p.showDateOnInvoice !== false,
                     selected: true // By default, select all eligible prestations for a new invoice
                 }));
 

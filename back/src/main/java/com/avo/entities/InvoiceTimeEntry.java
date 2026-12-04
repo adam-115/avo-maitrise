@@ -1,6 +1,7 @@
 package com.avo.entities;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -58,6 +59,12 @@ public class InvoiceTimeEntry {
     @Column(name = "show_code_on_invoice", nullable = false)
     private Boolean showCodeOnInvoice = true;
 
+    @Column(name = "invoice_date")
+    private LocalDate invoiceDate;
+
+    @Column(name = "show_date_on_invoice", nullable = false)
+    private Boolean showDateOnInvoice = true;
+
     @PrePersist
     @PreUpdate
     private void ensureDefaults() {
@@ -75,6 +82,9 @@ public class InvoiceTimeEntry {
         }
         if (this.showCodeOnInvoice == null) {
             this.showCodeOnInvoice = true;
+        }
+        if (this.showDateOnInvoice == null) {
+            this.showDateOnInvoice = true;
         }
     }
 }

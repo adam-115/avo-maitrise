@@ -58,6 +58,7 @@ export class DossierComponent implements OnInit {
   statusFilter: string = 'Tous';
   lawyerFilter: string = 'Tous';
   deletedFilter: 'ACTIVE' | 'DELETED' | 'ALL' = 'ACTIVE';
+  assistanceJudiciaireOnly = false;
 
   // Pagination
   currentPage = 1;
@@ -112,7 +113,8 @@ export class DossierComponent implements OnInit {
       searchTerm: this.searchTerm,
       statusFilter: this.statusFilter,
       lawyerFilter: this.lawyerFilter,
-      deletedFilter: this.deletedFilter
+      deletedFilter: this.deletedFilter,
+      assistanceJudiciaireOnly: this.assistanceJudiciaireOnly ? 'true' : ''
     };
 
     this.dossierService.findAll(this.currentPage - 1, this.pageSize, 'dateOuverture,desc', tableFilters).subscribe({
@@ -284,7 +286,12 @@ export class DossierComponent implements OnInit {
   }
 
   get isFiltered(): boolean {
-    return !!this.searchTerm || this.statusFilter !== 'Tous' || this.lawyerFilter !== 'Tous' || this.deletedFilter !== 'ACTIVE';
+    return !!this.searchTerm || this.statusFilter !== 'Tous' || this.lawyerFilter !== 'Tous' || this.deletedFilter !== 'ACTIVE' || this.assistanceJudiciaireOnly;
+  }
+
+  toggleAssistanceJudiciaireFilter(): void {
+    this.assistanceJudiciaireOnly = !this.assistanceJudiciaireOnly;
+    this.filterDossiers();
   }
 
   resetFilters(): void {
@@ -292,6 +299,7 @@ export class DossierComponent implements OnInit {
     this.statusFilter = 'Tous';
     this.lawyerFilter = 'Tous';
     this.deletedFilter = 'ACTIVE';
+    this.assistanceJudiciaireOnly = false;
     this.currentPage = 1;
     this.loadData();
   }

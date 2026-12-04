@@ -76,6 +76,10 @@ public class Invoice {
     @Column(name = "recipient_address", length = 1000)
     private String recipientAddress;
 
+    // Notre référence personnalisée sur la facture (N/réf. ; vide = titre & réf. du dossier)
+    @Column(name = "our_reference", length = 255)
+    private String ourReference;
+
     // Référence externe (ex. V/réf. Barreau / Assistance Judiciaire)
     @Column(name = "external_reference", length = 255)
     private String externalReference;

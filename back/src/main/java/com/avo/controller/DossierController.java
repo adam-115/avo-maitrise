@@ -41,8 +41,9 @@ public class DossierController {
             @RequestParam(required = false) String statusFilter,
             @RequestParam(required = false) String lawyerFilter,
             @RequestParam(required = false, defaultValue = "ACTIVE") String deletedFilter,
+            @RequestParam(required = false) Boolean assistanceJudiciaireOnly,
             Pageable pageable) {
-        return ResponseEntity.ok(service.findAllWithFilters(searchTerm, statusFilter, lawyerFilter, deletedFilter, pageable));
+        return ResponseEntity.ok(service.findAllWithFilters(searchTerm, statusFilter, lawyerFilter, deletedFilter, assistanceJudiciaireOnly, pageable));
     }
 
     @GetMapping("/search")

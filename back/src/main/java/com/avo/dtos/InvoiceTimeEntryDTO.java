@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Data
 @AllArgsConstructor
@@ -27,4 +28,6 @@ public class InvoiceTimeEntryDTO {
     private Boolean showDescriptionOnInvoice;
     private Boolean showDurationOnInvoice;
     private Boolean showCodeOnInvoice;
+    private LocalDate invoiceDate;
+    private Boolean showDateOnInvoice;
 }

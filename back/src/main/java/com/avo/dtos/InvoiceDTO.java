@@ -63,6 +63,7 @@ public class InvoiceDTO {
     private String recipientAddress;
 
     @Size(max = 255)
+    private String ourReference;
     private String externalReference;
 
     @Size(max = 120)

@@ -28,18 +28,21 @@ public class InvoiceService {
     private final InvoiceDossierServiceService dossierServiceService;
     private final com.avo.repositories.DossierExpenseRepository dossierExpenseRepository;
     private final com.avo.mappers.DossierExpenseMapper dossierExpenseMapper;
+    private final com.avo.repositories.DossierRepository dossierRepository;
 
     public InvoiceService(InvoiceRepository repository, InvoiceMapper mapper, 
                           InvoiceTimeEntryService timeEntryService, 
                           InvoiceDossierServiceService dossierServiceService,
                           com.avo.repositories.DossierExpenseRepository dossierExpenseRepository,
-                          com.avo.mappers.DossierExpenseMapper dossierExpenseMapper) {
+                          com.avo.mappers.DossierExpenseMapper dossierExpenseMapper,
+                          com.avo.repositories.DossierRepository dossierRepository) {
         this.repository = repository;
         this.mapper = mapper;
         this.timeEntryService = timeEntryService;
         this.dossierServiceService = dossierServiceService;
         this.dossierExpenseRepository = dossierExpenseRepository;
         this.dossierExpenseMapper = dossierExpenseMapper;
+        this.dossierRepository = dossierRepository;
     }
 
     public Page<InvoiceDTO> findAll(Pageable pageable) {
@@ -134,6 +137,18 @@ public class InvoiceService {
         
         // Default status
         entity.setStatus(InvoiceStatusEnum.DRAFT);
+
+        // Si le dossier est sous Assistance Judiciaire, pré-remplir V/réf. si vide
+        if (entity.getDossier() != null && entity.getDossier().getId() != null
+                && (entity.getExternalReference() == null || entity.getExternalReference().isBlank())) {
+            dossierRepository.findById(entity.getDossier().getId()).ifPresent(fullDossier -> {
+                if (fullDossier.isAssistanceJudiciaire()
+                        && fullDossier.getReferenceAssistanceJudiciaire() != null
+                        && !fullDossier.getReferenceAssistanceJudiciaire().isBlank()) {
+                    entity.setExternalReference(fullDossier.getReferenceAssistanceJudiciaire().trim());
+                }
+            });
+        }
         
         // Generate numeroFacture
         String dossierId = (entity.getDossier() != null && entity.getDossier().getId() != null) ? entity.getDossier().getId().toString() : "0";
@@ -182,6 +197,7 @@ public class InvoiceService {
                 entity.setRecipientType(existingInvoice.getRecipientType());
                 entity.setRecipientName(existingInvoice.getRecipientName());
                 entity.setRecipientAddress(existingInvoice.getRecipientAddress());
+                entity.setOurReference(existingInvoice.getOurReference());
                 entity.setExternalReference(existingInvoice.getExternalReference());
                 entity.setDocumentTitle(existingInvoice.getDocumentTitle());
             }
@@ -264,6 +280,7 @@ public class InvoiceService {
         creditNote.setRecipientType(parent.getRecipientType());
         creditNote.setRecipientName(parent.getRecipientName());
         creditNote.setRecipientAddress(parent.getRecipientAddress());
+        creditNote.setOurReference(parent.getOurReference());
         creditNote.setExternalReference(parent.getExternalReference());
         creditNote.setTaxRate(parent.getTaxRate());
         creditNote.setSubtotalAmount(parent.getSubtotalAmount());
@@ -316,6 +333,14 @@ public class InvoiceService {
                 copy.setShowCodeOnInvoice(false);
                 copy.setShowDescriptionOnInvoice(src.getShowDescriptionOnInvoice() == null || src.getShowDescriptionOnInvoice());
                 copy.setShowDurationOnInvoice(src.getShowDurationOnInvoice() == null || src.getShowDurationOnInvoice());
+                java.time.LocalDate snapDate = src.getInvoiceDate();
+                if (snapDate == null && src.getInvoiceDossierService() != null) {
+                    snapDate = src.getInvoiceDossierService().getInvoiceDate() != null
+                            ? src.getInvoiceDossierService().getInvoiceDate()
+                            : src.getInvoiceDossierService().getServiceDate();
+                }
+                copy.setInvoiceDate(snapDate);
+                copy.setShowDateOnInvoice(src.getShowDateOnInvoice() == null || src.getShowDateOnInvoice());
 
                 copiedEntries.add(timeEntryService.saveEntity(copy));
             }

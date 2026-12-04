@@ -54,6 +54,7 @@ public interface DossierRepository extends JpaRepository<Dossier, Long>, Queryds
                      "(:searchTerm IS NULL OR :searchTerm = '' OR " +
                      " LOWER(d.referenceInterne) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
                      " LOWER(d.titre) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
+                     " LOWER(d.referenceAssistanceJudiciaire) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
                      " (c IS NOT NULL AND (" +
                      "    LOWER(c.email) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
                      "    (TYPE(c) = ClientPersonnePhysique AND (LOWER(TREAT(c AS ClientPersonnePhysique).nom) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR LOWER(TREAT(c AS ClientPersonnePhysique).prenom) LIKE LOWER(CONCAT('%', :searchTerm, '%')))) OR "
@@ -67,11 +68,13 @@ public interface DossierRepository extends JpaRepository<Dossier, Long>, Queryds
                      " ))) AND " +
                      "(:statusFilter IS NULL OR :statusFilter = '' OR :statusFilter = 'Tous' OR d.statutID = :statusFilter) AND "
                      +
-                     "(:lawyerFilter IS NULL OR :lawyerFilter = '' OR :lawyerFilter = 'Tous' OR d.responsableId = :lawyerFilter)")
+                     "(:lawyerFilter IS NULL OR :lawyerFilter = '' OR :lawyerFilter = 'Tous' OR d.responsableId = :lawyerFilter) AND " +
+                     "(:assistanceJudiciaireOnly IS NULL OR :assistanceJudiciaireOnly = false OR d.assistanceJudiciaire = true)")
        org.springframework.data.domain.Page<Dossier> searchWithFilters(
                      @org.springframework.data.repository.query.Param("searchTerm") String searchTerm,
                      @org.springframework.data.repository.query.Param("statusFilter") String statusFilter,
                      @org.springframework.data.repository.query.Param("lawyerFilter") String lawyerFilter,
                      @org.springframework.data.repository.query.Param("deletedFilter") String deletedFilter,
+                     @org.springframework.data.repository.query.Param("assistanceJudiciaireOnly") Boolean assistanceJudiciaireOnly,
                      org.springframework.data.domain.Pageable pageable);
 }

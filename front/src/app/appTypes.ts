@@ -513,6 +513,8 @@ export interface Dossier {
   paysJuridiction?: string | null;       // Droit applicable au litige (base légale utilisée par l'IA), null = à définir
   prioriteID: DossierPriorite; // Relies on DossierPriorite
   statutID: StatutDossier; // Relies on StatutDossier
+  assistanceJudiciaire?: boolean;
+  referenceAssistanceJudiciaire?: string | null;
 
   // Compliance AML (Removed)
   documents: Document[]; // les documents du dossier
@@ -823,6 +825,8 @@ export interface InvoiceDossierService {
   showDescriptionOnInvoice?: boolean;
   showDurationOnInvoice?: boolean;
   showCodeOnInvoice?: boolean;
+  invoiceDate?: string | null;
+  showDateOnInvoice?: boolean;
 }
 
 export enum InvoiceStatusEnum {
@@ -852,6 +856,7 @@ export interface InvoiceEntity {
   recipientType?: 'CLIENT' | 'BATONNIER' | 'INSTITUTION' | 'CUSTOM' | string;
   recipientName?: string | null;
   recipientAddress?: string | null;
+  ourReference?: string | null;
   externalReference?: string | null;
   documentTitle?: string | null;
   invoiceType?: 'FACTURE' | 'CREDIT_NOTE' | string;
@@ -874,6 +879,8 @@ export interface InvoiceTimeEntry {
   showDescriptionOnInvoice?: boolean;
   showDurationOnInvoice?: boolean;
   showCodeOnInvoice?: boolean;
+  invoiceDate?: string | null;
+  showDateOnInvoice?: boolean;
 }
 
 export interface CabinetBillingRecipient {

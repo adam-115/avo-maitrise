@@ -99,6 +99,8 @@ export class DossierForm implements OnInit, OnDestroy {
       paysJuridiction: ['', Validators.required],
       prioriteID: ['', Validators.required],
       statutID: ['', Validators.required],
+      assistanceJudiciaire: [false],
+      referenceAssistanceJudiciaire: ['', Validators.maxLength(150)],
       dateOuverture: [new Date().toISOString().substring(0, 10), Validators.required],
       tags: [[]],
       documents: [[]],
@@ -534,10 +536,15 @@ export class DossierForm implements OnInit, OnDestroy {
       }
     }
 
+    const formVal = this.dossierForm.value;
     const dossierData: Dossier = {
-      ...this.dossierForm.value,
+      ...formVal,
+      assistanceJudiciaire: !!formVal.assistanceJudiciaire,
+      referenceAssistanceJudiciaire: formVal.assistanceJudiciaire
+        ? ((formVal.referenceAssistanceJudiciaire || '').trim() || null)
+        : null,
       descriptionAudioDocumentId: finalAudioDocId,
-      client: { id: this.dossierForm.value.clientId },
+      client: { id: formVal.clientId },
       id: this.dossierId,
       updated_at: new Date()
     };

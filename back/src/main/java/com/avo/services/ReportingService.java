@@ -412,9 +412,50 @@ public class ReportingService {
         // Prepare Parameters
             Map<String, Object> parameters = new HashMap<>();
             parameters.put("cabinetName", cabinetProfile.getName() != null ? cabinetProfile.getName() : "");
-            parameters.put("cabinetAddress", cabinetProfile.getAddress() != null ? cabinetProfile.getAddress() : "");
-            parameters.put("cabinetPhone", cabinetProfile.getPhone() != null ? cabinetProfile.getPhone() : "");
-            parameters.put("cabinetEmail", cabinetProfile.getEmail() != null ? cabinetProfile.getEmail() : "");
+            parameters.put("cabinetBadge", cabinetProfile.getBadge() != null ? cabinetProfile.getBadge().trim() : "");
+
+            StringBuilder fullAddr = new StringBuilder();
+            if (cabinetProfile.getAddress() != null && !cabinetProfile.getAddress().isBlank()) {
+                fullAddr.append(cabinetProfile.getAddress().trim());
+            }
+            String cpCity = ((cabinetProfile.getPostalCode() != null ? cabinetProfile.getPostalCode().trim() : "") + " "
+                    + (cabinetProfile.getCity() != null ? cabinetProfile.getCity().trim() : "")).trim();
+            if (!cpCity.isEmpty()) {
+                if (fullAddr.length() > 0) fullAddr.append("\n");
+                fullAddr.append(cpCity);
+            }
+            if (cabinetProfile.getCountry() != null && !cabinetProfile.getCountry().isBlank()) {
+                if (fullAddr.length() > 0) fullAddr.append(", ");
+                fullAddr.append(cabinetProfile.getCountry().trim());
+            }
+            parameters.put("cabinetAddress", fullAddr.toString());
+            parameters.put("cabinetPhone", cabinetProfile.getPhone() != null ? cabinetProfile.getPhone().trim() : "");
+            parameters.put("cabinetEmail", cabinetProfile.getEmail() != null ? cabinetProfile.getEmail().trim() : "");
+
+            StringBuilder bankInfo = new StringBuilder();
+            if (cabinetProfile.getIban() != null && !cabinetProfile.getIban().isBlank()) {
+                bankInfo.append("IBAN : ").append(cabinetProfile.getIban().trim());
+            }
+            if (cabinetProfile.getBic() != null && !cabinetProfile.getBic().isBlank()) {
+                if (bankInfo.length() > 0) bankInfo.append("\n");
+                bankInfo.append("BIC : ").append(cabinetProfile.getBic().trim());
+            }
+            if (cabinetProfile.getVatNumber() != null && !cabinetProfile.getVatNumber().isBlank()) {
+                if (bankInfo.length() > 0) bankInfo.append("\n");
+                bankInfo.append("N° TVA : ").append(cabinetProfile.getVatNumber().trim());
+            }
+            if (invoice.getNote() != null && !invoice.getNote().isBlank()) {
+                if (bankInfo.length() > 0) bankInfo.append("\n\n");
+                bankInfo.append(invoice.getNote().trim());
+            }
+            parameters.put("bankAndNotes", bankInfo.toString());
+
+            List<String> legalParts = new ArrayList<>();
+            if (cabinetProfile.getName() != null && !cabinetProfile.getName().isBlank()) legalParts.add(cabinetProfile.getName().trim());
+            if (cabinetProfile.getSiret() != null && !cabinetProfile.getSiret().isBlank()) legalParts.add("SIRET : " + cabinetProfile.getSiret().trim());
+            if (cabinetProfile.getVatNumber() != null && !cabinetProfile.getVatNumber().isBlank()) legalParts.add("TVA : " + cabinetProfile.getVatNumber().trim());
+            if (cabinetProfile.getWebsite() != null && !cabinetProfile.getWebsite().isBlank()) legalParts.add(cabinetProfile.getWebsite().trim());
+            parameters.put("cabinetLegalFooter", String.join("  |  ", legalParts));
 
             if (cabinetProfile.getLogo() != null && cabinetProfile.getLogo().length > 0) {
                 parameters.put("logo", new java.io.ByteArrayInputStream(cabinetProfile.getLogo()));
@@ -447,7 +488,9 @@ public class ReportingService {
                     : (isCreditNote ? "NOTE DE CRÉDIT" : "FACTURE");
 
             String ourReference = "";
-            if (invoice.getDossier() != null) {
+            if (invoice.getOurReference() != null && !invoice.getOurReference().isBlank()) {
+                ourReference = invoice.getOurReference().trim();
+            } else if (invoice.getDossier() != null) {
                 String ref = invoice.getDossier().getReferenceInterne() != null ? invoice.getDossier().getReferenceInterne().trim() : "";
                 String titre = invoice.getDossier().getTitre() != null ? invoice.getDossier().getTitre().trim() : "";
                 if (!titre.isEmpty() && !ref.isEmpty()) {
@@ -462,6 +505,13 @@ public class ReportingService {
                 }
             }
             String externalReference = invoice.getExternalReference() != null ? invoice.getExternalReference().trim() : "";
+            if (externalReference.isEmpty()
+                    && invoice.getDossier() != null
+                    && invoice.getDossier().isAssistanceJudiciaire()
+                    && invoice.getDossier().getReferenceAssistanceJudiciaire() != null
+                    && !invoice.getDossier().getReferenceAssistanceJudiciaire().isBlank()) {
+                externalReference = invoice.getDossier().getReferenceAssistanceJudiciaire().trim();
+            }
             if (isCreditNote && invoice.getParentInvoiceId() != null) {
                 String parentRef = invoiceRepository.findById(invoice.getParentInvoiceId())
                         .map(p -> p.getNumeroFacture() != null ? p.getNumeroFacture() : ("#" + p.getId()))
@@ -477,6 +527,7 @@ public class ReportingService {
             parameters.put("clientAddress", clientAddress);
             parameters.put("invoiceNumber", invoice.getNumeroFacture() != null ? invoice.getNumeroFacture() : "BROUILLON");
             parameters.put("invoiceDate", invoice.getIssueDate() != null ? invoice.getIssueDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "");
+            parameters.put("dueDate", invoice.getDueDate() != null ? invoice.getDueDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "");
             parameters.put("subtotal", invoice.getSubtotalAmount() != null ? signPrefix + invoice.getSubtotalAmount().toString() + " €" : "0.00 €");
             BigDecimal computedTaxAmount = BigDecimal.ZERO;
             if (invoice.getTotalAmount() != null && invoice.getSubtotalAmount() != null) {
@@ -499,12 +550,24 @@ public class ReportingService {
                     boolean showCode = entry.getShowCodeOnInvoice() == null || entry.getShowCodeOnInvoice();
                     boolean showDesc = entry.getShowDescriptionOnInvoice() == null || entry.getShowDescriptionOnInvoice();
                     boolean showDuration = entry.getShowDurationOnInvoice() == null || entry.getShowDurationOnInvoice();
+                    boolean showDate = entry.getShowDateOnInvoice() == null || entry.getShowDateOnInvoice();
 
                     String typeCode = null;
                     String typeDesc = null;
                     String internalInfo = null;
+                    java.time.LocalDate resolvedDate = entry.getInvoiceDate();
                     if (entry.getInvoiceDossierService() != null) {
                         internalInfo = entry.getInvoiceDossierService().getInfo();
+                        if (resolvedDate == null) {
+                            if (entry.getInvoiceDossierService().getInvoiceDate() != null) {
+                                resolvedDate = entry.getInvoiceDossierService().getInvoiceDate();
+                            } else if (entry.getInvoiceDossierService().getServiceDate() != null) {
+                                resolvedDate = entry.getInvoiceDossierService().getServiceDate();
+                            } else if (entry.getInvoiceDossierService().getCreationDate() != null) {
+                                resolvedDate = new java.util.Date(entry.getInvoiceDossierService().getCreationDate().getTime()).toInstant()
+                                        .atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+                            }
+                        }
                         if (entry.getInvoiceDossierService().getInvoiceTypeOfService() != null) {
                             typeCode = entry.getInvoiceDossierService().getInvoiceTypeOfService().getCode();
                             typeDesc = entry.getInvoiceDossierService().getInvoiceTypeOfService().getDescription();
@@ -524,6 +587,9 @@ public class ReportingService {
                         titleText = "Prestation";
                     }
 
+                    String formattedDate = (showDate && resolvedDate != null)
+                            ? resolvedDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                            : "-";
                     String desc = titleText;
                     if (showDesc) {
                         String clientDesc = (entry.getInvoiceDescription() != null && !entry.getInvoiceDescription().isBlank())
@@ -534,6 +600,7 @@ public class ReportingService {
                         }
                     }
 
+                    row.put("serviceDate", formattedDate);
                     row.put("description", desc);
                     row.put("quantity", showDuration ? (entry.getNbrOfMinutes() + " min") : "—");
 
@@ -586,6 +653,9 @@ public class ReportingService {
                         }
                     }
 
+                    row.put("serviceDate", exp.getExpenseDate() != null
+                            ? exp.getExpenseDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                            : "-");
                     row.put("description", desc);
                     BigDecimal qty = exp.getQuantity() != null ? exp.getQuantity().stripTrailingZeros() : BigDecimal.ONE;
                     row.put("quantity", showQty ? qty.toPlainString() : "—");

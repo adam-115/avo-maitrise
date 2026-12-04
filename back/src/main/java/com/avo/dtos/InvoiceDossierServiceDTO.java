@@ -34,4 +34,6 @@ public class InvoiceDossierServiceDTO {
     private Boolean showDescriptionOnInvoice;
     private Boolean showDurationOnInvoice;
     private Boolean showCodeOnInvoice;
+    private LocalDate invoiceDate;
+    private Boolean showDateOnInvoice;
 }

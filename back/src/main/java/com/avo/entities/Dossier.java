@@ -54,6 +54,12 @@ public class Dossier {
     @Column(name = "statut_id")
     private String statutID;
 
+    @Column(name = "assistance_judiciaire", nullable = false)
+    private boolean assistanceJudiciaire = false;
+
+    @Column(name = "reference_assistance_judiciaire", length = 150)
+    private String referenceAssistanceJudiciaire;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinTable(name = "dossier_documents", joinColumns = @JoinColumn(name = "dossier_id"), inverseJoinColumns = @JoinColumn(name = "document_id"))
     private List<Document> documents = new ArrayList<>();
@@ -285,6 +291,22 @@ public class Dossier {
 
     public void setDeletedBy(String deletedBy) {
         this.deletedBy = deletedBy;
+    }
+
+    public boolean isAssistanceJudiciaire() {
+        return assistanceJudiciaire;
+    }
+
+    public void setAssistanceJudiciaire(boolean assistanceJudiciaire) {
+        this.assistanceJudiciaire = assistanceJudiciaire;
+    }
+
+    public String getReferenceAssistanceJudiciaire() {
+        return referenceAssistanceJudiciaire;
+    }
+
+    public void setReferenceAssistanceJudiciaire(String referenceAssistanceJudiciaire) {
+        this.referenceAssistanceJudiciaire = referenceAssistanceJudiciaire;
     }
 
     @PrePersist

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="v0.0.62-add-assistance-judiciaire-to-dossiers" author="antigravity">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="dossiers" columnName="assistance_judiciaire"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="dossiers">
+            <column name="assistance_judiciaire" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reference_assistance_judiciaire" type="VARCHAR(150)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="v0.0.62-add-assistance-judiciaire-to-dossiers-aud" author="antigravity">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="dossiers_aud"/>
+                <not>
+                    <columnExists tableName="dossiers_aud" columnName="assistance_judiciaire"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="dossiers_aud">
+            <column name="assistance_judiciaire" type="BOOLEAN"/>
+            <column name="reference_assistance_judiciaire" type="VARCHAR(150)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

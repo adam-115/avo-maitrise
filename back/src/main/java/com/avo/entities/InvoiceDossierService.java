@@ -62,12 +62,19 @@ public class InvoiceDossierService {
     @Column(name = "show_code_on_invoice", nullable = false)
     private Boolean showCodeOnInvoice = true;
 
+    @Column(name = "invoice_date")
+    private LocalDate invoiceDate;
+
+    @Column(name = "show_date_on_invoice", nullable = false)
+    private Boolean showDateOnInvoice = true;
+
     @PrePersist
     @PreUpdate
     private void ensureDisplayDefaults() {
         if (this.showDescriptionOnInvoice == null) this.showDescriptionOnInvoice = true;
         if (this.showDurationOnInvoice == null) this.showDurationOnInvoice = true;
         if (this.showCodeOnInvoice == null) this.showCodeOnInvoice = true;
+        if (this.showDateOnInvoice == null) this.showDateOnInvoice = true;
     }
 
 }

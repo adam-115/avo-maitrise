@@ -42,6 +42,7 @@ export class InvoiceEditorComponent implements OnInit {
     recipientType = signal<string>('CLIENT');
     recipientName = signal<string>('');
     recipientAddress = signal<string>('');
+    ourReference = signal<string>('');
     externalReference = signal<string>('');
     documentTitle = signal<string>('');
     selectedInstitutionId = signal<string>('');
@@ -80,6 +81,7 @@ export class InvoiceEditorComponent implements OnInit {
     showGlobalDisplayModal = signal<boolean>(false);
     applyDisplayToAll = false;
     globalDisplayDraft = {
+        showDateOnInvoice: true,
         showCodeOnInvoice: true,
         showDescriptionOnInvoice: true,
         showDurationOnInvoice: true
@@ -87,9 +89,12 @@ export class InvoiceEditorComponent implements OnInit {
     displayDraft: {
         invoiceTitle: string;
         invoiceDescription: string;
+        invoiceDate: string;
+        showDateOnInvoice: boolean;
         showCodeOnInvoice: boolean;
         showDescriptionOnInvoice: boolean;
         showDurationOnInvoice: boolean;
+        defaultServiceDate: string;
         defaultTypeCode: string;
         defaultTypeDesc: string;
         internalInfo: string;
@@ -123,7 +128,11 @@ export class InvoiceEditorComponent implements OnInit {
                 this.recipientType.set(data.recipientType || 'CLIENT');
                 this.recipientName.set(data.recipientName || '');
                 this.recipientAddress.set(data.recipientAddress || '');
-                this.externalReference.set(data.externalReference || '');
+                this.ourReference.set(data.ourReference || '');
+                const defaultAjRef = (data.dossier?.assistanceJudiciaire && data.dossier?.referenceAssistanceJudiciaire)
+                    ? data.dossier.referenceAssistanceJudiciaire.trim()
+                    : '';
+                this.externalReference.set(data.externalReference || defaultAjRef);
                 this.documentTitle.set(data.documentTitle || '');
                 if (data.dueDate) {
                     const dateObj = new Date(data.dueDate);
@@ -136,6 +145,7 @@ export class InvoiceEditorComponent implements OnInit {
                 if (data.invoiceTimeEntries) {
                     this.timeEntries.set(data.invoiceTimeEntries.map(e => ({
                         ...e,
+                        showDateOnInvoice: e.showDateOnInvoice !== false,
                         showCodeOnInvoice: e.showCodeOnInvoice !== false,
                         showDescriptionOnInvoice: e.showDescriptionOnInvoice !== false,
                         showDurationOnInvoice: e.showDurationOnInvoice !== false
@@ -342,18 +352,39 @@ export class InvoiceEditorComponent implements OnInit {
         this.timeEntries.set([...this.timeEntries()]);
     }
 
+    private normalizeDateToYmd(dateVal?: string | Date | null): string {
+        if (!dateVal) return '';
+        if (typeof dateVal === 'string') return dateVal.substring(0, 10);
+        return new Date(dateVal).toISOString().substring(0, 10);
+    }
+
+    private formatDateFr(dateVal?: string | Date | null): string | null {
+        const ymd = this.normalizeDateToYmd(dateVal);
+        if (!ymd) return null;
+        const parts = ymd.split('-');
+        return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : ymd;
+    }
+
     openDisplayDialog(index: number) {
         if (this.invoice()?.status !== 'DRAFT') return;
         const entry = this.timeEntries()[index];
         if (!entry) return;
         this.editingDisplayIndex.set(index);
         this.applyDisplayToAll = false;
+        const defaultSvcDate = this.normalizeDateToYmd(
+            entry.invoiceDossierService?.invoiceDate ||
+            entry.invoiceDossierService?.serviceDate ||
+            entry.invoiceDossierService?.creationDate
+        );
         this.displayDraft = {
             invoiceTitle: entry.invoiceTitle || '',
             invoiceDescription: entry.invoiceDescription || '',
+            invoiceDate: this.normalizeDateToYmd(entry.invoiceDate) || defaultSvcDate,
+            showDateOnInvoice: entry.showDateOnInvoice !== false,
             showCodeOnInvoice: entry.showCodeOnInvoice !== false,
             showDescriptionOnInvoice: entry.showDescriptionOnInvoice !== false,
             showDurationOnInvoice: entry.showDurationOnInvoice !== false,
+            defaultServiceDate: defaultSvcDate,
             defaultTypeCode: entry.invoiceDossierService?.invoiceTypeOfService?.code || '',
             defaultTypeDesc: entry.invoiceDossierService?.invoiceTypeOfService?.description || '',
             internalInfo: entry.invoiceDossierService?.info || '',
@@ -375,12 +406,15 @@ export class InvoiceEditorComponent implements OnInit {
         if (target) {
             target.invoiceTitle = this.displayDraft.invoiceTitle.trim() || null;
             target.invoiceDescription = this.displayDraft.invoiceDescription.trim() || null;
+            target.invoiceDate = (this.displayDraft.invoiceDate || '').trim() || null;
+            target.showDateOnInvoice = this.displayDraft.showDateOnInvoice;
             target.showCodeOnInvoice = this.displayDraft.showCodeOnInvoice;
             target.showDescriptionOnInvoice = this.displayDraft.showDescriptionOnInvoice;
             target.showDurationOnInvoice = this.displayDraft.showDurationOnInvoice;
 
             if (this.applyDisplayToAll) {
                 entries.forEach((e) => {
+                    e.showDateOnInvoice = this.displayDraft!.showDateOnInvoice;
                     e.showCodeOnInvoice = this.displayDraft!.showCodeOnInvoice;
                     e.showDescriptionOnInvoice = this.displayDraft!.showDescriptionOnInvoice;
                     e.showDurationOnInvoice = this.displayDraft!.showDurationOnInvoice;
@@ -395,6 +429,7 @@ export class InvoiceEditorComponent implements OnInit {
         if (this.invoice()?.status !== 'DRAFT' || this.timeEntries().length === 0) return;
         const entries = this.timeEntries();
         this.globalDisplayDraft = {
+            showDateOnInvoice: entries.every(e => e.showDateOnInvoice !== false),
             showCodeOnInvoice: entries.every(e => e.showCodeOnInvoice !== false),
             showDescriptionOnInvoice: entries.every(e => e.showDescriptionOnInvoice !== false),
             showDurationOnInvoice: entries.every(e => e.showDurationOnInvoice !== false)
@@ -409,6 +444,7 @@ export class InvoiceEditorComponent implements OnInit {
     applyGlobalDisplayDialog() {
         const updated = this.timeEntries().map(e => ({
             ...e,
+            showDateOnInvoice: this.globalDisplayDraft.showDateOnInvoice,
             showCodeOnInvoice: this.globalDisplayDraft.showCodeOnInvoice,
             showDescriptionOnInvoice: this.globalDisplayDraft.showDescriptionOnInvoice,
             showDurationOnInvoice: this.globalDisplayDraft.showDurationOnInvoice
@@ -427,9 +463,13 @@ export class InvoiceEditorComponent implements OnInit {
         if (!this.displayDraft) return '';
         const custom = this.displayDraft.invoiceTitle.trim();
         const base = custom || this.displayDraft.defaultTypeDesc || 'Prestation';
-        return this.displayDraft.showCodeOnInvoice && this.displayDraft.defaultTypeCode
+        const titled = this.displayDraft.showCodeOnInvoice && this.displayDraft.defaultTypeCode
             ? `${this.displayDraft.defaultTypeCode} - ${base}`
             : base;
+        const dateStr = this.displayDraft.showDateOnInvoice
+            ? this.formatDateFr(this.displayDraft.invoiceDate || this.displayDraft.defaultServiceDate)
+            : null;
+        return dateStr ? `${dateStr} — ${titled}` : titled;
     }
 
     get draftPreviewDescription(): string | null {
@@ -446,11 +486,15 @@ export class InvoiceEditorComponent implements OnInit {
 
     getEntryDisplayTitle(entry: any): string {
         const showCode = entry?.showCodeOnInvoice !== false;
+        const showDate = entry?.showDateOnInvoice !== false;
         const code = entry?.invoiceDossierService?.invoiceTypeOfService?.code || '';
         const typeDesc = entry?.invoiceDossierService?.invoiceTypeOfService?.description || '';
         const customTitle = (entry?.invoiceTitle || '').trim();
         const base = customTitle || typeDesc || 'Prestation';
-        return showCode && code ? `${code} - ${base}` : base;
+        const titled = showCode && code ? `${code} - ${base}` : base;
+        const rawDate = entry?.invoiceDate || entry?.invoiceDossierService?.invoiceDate || entry?.invoiceDossierService?.serviceDate || entry?.invoiceDossierService?.creationDate;
+        const dateStr = showDate ? this.formatDateFr(rawDate) : null;
+        return dateStr ? `${dateStr} — ${titled}` : titled;
     }
 
     getEntryDisplayDescription(entry: any): string | null {
@@ -480,7 +524,9 @@ export class InvoiceEditorComponent implements OnInit {
                     invoiceDescription: p.invoiceDescription || null,
                     showDescriptionOnInvoice: p.showDescriptionOnInvoice !== false,
                     showDurationOnInvoice: p.showDurationOnInvoice !== false,
-                    showCodeOnInvoice: p.showCodeOnInvoice !== false
+                    showCodeOnInvoice: p.showCodeOnInvoice !== false,
+                    invoiceDate: p.invoiceDate || null,
+                    showDateOnInvoice: p.showDateOnInvoice !== false
                 }));
 
                 const currentIds = this.timeEntries().map(e => e.invoiceDossierService?.id);
@@ -601,6 +647,7 @@ export class InvoiceEditorComponent implements OnInit {
                     recipientType: this.recipientType(),
                     recipientName: isClientRecipient ? null : (this.recipientName().trim() || null),
                     recipientAddress: isClientRecipient ? null : (this.recipientAddress().trim() || null),
+                    ourReference: this.ourReference().trim() || null,
                     externalReference: this.externalReference().trim() || null,
                     documentTitle: this.documentTitle().trim() || null
                 };
@@ -619,6 +666,15 @@ export class InvoiceEditorComponent implements OnInit {
                 });
             }
         });
+    }
+
+    get defaultOurReference(): string {
+        const d = this.invoice()?.dossier;
+        if (!d) return 'Ex. Référence dossier';
+        const titre = (d.titre || '').trim();
+        const ref = (d.referenceInterne || '').trim();
+        if (titre && ref) return `${titre} - ${ref}`;
+        return ref || titre || 'Ex. Référence dossier';
     }
 
     getClientName(client: any): string {

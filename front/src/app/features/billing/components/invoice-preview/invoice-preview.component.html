@@ -304,9 +304,14 @@
                   <span class="font-bold text-slate-700">Client assisté :</span> {{ clientName }}
                 </p>
               }
-              @if (invoice()?.externalReference) {
+              @if (invoice()?.ourReference) {
+                <p class="text-xs font-semibold text-slate-800 bg-white/80 px-2.5 py-1 rounded-lg border border-slate-200 inline-block mt-1 me-1.5">
+                  N/réf. : {{ invoice()?.ourReference }}
+                </p>
+              }
+              @if (invoice()?.externalReference || (invoice()?.dossier?.assistanceJudiciaire && invoice()?.dossier?.referenceAssistanceJudiciaire)) {
                 <p class="text-xs font-mono font-bold text-slate-800 bg-white/80 px-2.5 py-1 rounded-lg border border-slate-200 inline-block mt-1">
-                  V/réf. : {{ invoice()?.externalReference }}
+                  V/réf. : {{ invoice()?.externalReference || invoice()?.dossier?.referenceAssistanceJudiciaire }}
                 </p>
               }
             </div>

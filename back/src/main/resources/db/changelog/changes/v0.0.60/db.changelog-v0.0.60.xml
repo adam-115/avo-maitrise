@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="v0.0.60-add-invoice-date-to-invoice-dossier-services" author="antigravity">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="invoice_dossier_services" columnName="show_date_on_invoice"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="invoice_dossier_services">
+            <column name="invoice_date" type="DATE"/>
+            <column name="show_date_on_invoice" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="v0.0.60-add-invoice-date-to-invoice-time-entry" author="antigravity">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="invoice_time_entry" columnName="show_date_on_invoice"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="invoice_time_entry">
+            <column name="invoice_date" type="DATE"/>
+            <column name="show_date_on_invoice" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

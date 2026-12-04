@@ -84,10 +84,15 @@ public class DossierService {
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Page<DossierDTO> findAllWithFilters(String searchTerm, String statusFilter, String lawyerFilter,
             String deletedFilter, Pageable pageable) {
-        log.info("[ENTER] Executing findAllWithFilters (deletedFilter={})", deletedFilter);
+        return findAllWithFilters(searchTerm, statusFilter, lawyerFilter, deletedFilter, null, pageable);
+    }
+
+    public Page<DossierDTO> findAllWithFilters(String searchTerm, String statusFilter, String lawyerFilter,
+            String deletedFilter, Boolean assistanceJudiciaireOnly, Pageable pageable) {
+        log.info("[ENTER] Executing findAllWithFilters (deletedFilter={}, ajOnly={})", deletedFilter, assistanceJudiciaireOnly);
         String effectiveDeletedFilter = (deletedFilter == null || deletedFilter.isBlank()) ? "ACTIVE"
                 : deletedFilter.toUpperCase();
-        return repository.searchWithFilters(searchTerm, statusFilter, lawyerFilter, effectiveDeletedFilter, pageable)
+        return repository.searchWithFilters(searchTerm, statusFilter, lawyerFilter, effectiveDeletedFilter, assistanceJudiciaireOnly, pageable)
                 .map(this::toListDto);
     }
 
