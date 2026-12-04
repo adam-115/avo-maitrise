@@ -54,6 +54,18 @@ export class InvoiceEditorComponent implements OnInit {
 
     timeEntries = signal<any[]>([]);
     invoiceExpenses = signal<DossierExpense[]>([]);
+
+    // Ordre d'affichage & tri rapide (Prestations)
+    entrySortBy = signal<'date' | 'amount' | 'code' | 'duration' | 'title' | null>(null);
+    entrySortDir = signal<'asc' | 'desc'>('asc');
+    draggedEntryIndex = signal<number | null>(null);
+    dragOverEntryIndex = signal<number | null>(null);
+
+    // Ordre d'affichage & tri rapide (Notes de frais / Débours)
+    expenseSortBy = signal<'date' | 'amount' | 'category' | 'description' | 'vat' | null>(null);
+    expenseSortDir = signal<'asc' | 'desc'>('asc');
+    draggedExpenseIndex = signal<number | null>(null);
+    dragOverExpenseIndex = signal<number | null>(null);
     showAddExpensesModal = signal<boolean>(false);
     availableUnbilledExpenses = signal<Array<DossierExpense & { selected: boolean }>>([]);
 
@@ -145,8 +157,15 @@ export class InvoiceEditorComponent implements OnInit {
                 }
 
                 if (data.invoiceTimeEntries) {
-                    this.timeEntries.set(data.invoiceTimeEntries.map(e => ({
+                    const sortedEntries = [...data.invoiceTimeEntries].sort((a: any, b: any) => {
+                        const oa = a.displayOrder ?? Number.MAX_SAFE_INTEGER;
+                        const ob = b.displayOrder ?? Number.MAX_SAFE_INTEGER;
+                        if (oa !== ob) return oa - ob;
+                        return (a.id ?? 0) - (b.id ?? 0);
+                    });
+                    this.timeEntries.set(sortedEntries.map((e, idx) => ({
                         ...e,
+                        displayOrder: e.displayOrder ?? (idx + 1),
                         showDateOnInvoice: e.showDateOnInvoice !== false,
                         showCodeOnInvoice: e.showCodeOnInvoice !== false,
                         showDescriptionOnInvoice: e.showDescriptionOnInvoice !== false,
@@ -156,12 +175,21 @@ export class InvoiceEditorComponent implements OnInit {
                     this.timeEntries.set([]);
                 }
 
-                this.invoiceExpenses.set((data.expenses || []).map((e: DossierExpense) => ({
+                const sortedExpenses = [...(data.expenses || [])].sort((a: DossierExpense, b: DossierExpense) => {
+                    const oa = a.displayOrder ?? Number.MAX_SAFE_INTEGER;
+                    const ob = b.displayOrder ?? Number.MAX_SAFE_INTEGER;
+                    if (oa !== ob) return oa - ob;
+                    return (a.id ?? 0) - (b.id ?? 0);
+                });
+                this.invoiceExpenses.set(sortedExpenses.map((e: DossierExpense, idx: number) => ({
                     ...e,
+                    displayOrder: e.displayOrder ?? (idx + 1),
                     showCategoryOnInvoice: e.showCategoryOnInvoice !== false,
                     showDescriptionOnInvoice: e.showDescriptionOnInvoice !== false,
                     showQuantityOnInvoice: e.showQuantityOnInvoice !== false
                 })));
+                this.entrySortBy.set(null);
+                this.expenseSortBy.set(null);
             },
             error: (err) => {
                 this.alertService.displayMessage('Erreur', 'Impossible de charger la facture', 'error');
@@ -352,6 +380,204 @@ export class InvoiceEditorComponent implements OnInit {
 
     onEntryChange() {
         this.timeEntries.set([...this.timeEntries()]);
+    }
+
+    // --- Réordonnancement & Tri rapide des Prestations ---
+    private getEntryEffectiveDate(entry: any): string {
+        return this.normalizeDateToYmd(
+            entry?.invoiceDate ||
+            entry?.invoiceDossierService?.invoiceDate ||
+            entry?.invoiceDossierService?.serviceDate ||
+            entry?.invoiceDossierService?.creationDate
+        );
+    }
+
+    sortTimeEntriesBy(criterion: 'date' | 'amount' | 'code' | 'duration' | 'title') {
+        if (this.invoice()?.status !== 'DRAFT' || this.timeEntries().length <= 1) return;
+        let dir: 'asc' | 'desc';
+        if (this.entrySortBy() === criterion) {
+            dir = this.entrySortDir() === 'asc' ? 'desc' : 'asc';
+        } else {
+            dir = (criterion === 'amount' || criterion === 'duration') ? 'desc' : 'asc';
+        }
+        this.entrySortBy.set(criterion);
+        this.entrySortDir.set(dir);
+        const mult = dir === 'asc' ? 1 : -1;
+
+        const sorted = [...this.timeEntries()].sort((a, b) => {
+            let cmp = 0;
+            switch (criterion) {
+                case 'date':
+                    cmp = this.getEntryEffectiveDate(a).localeCompare(this.getEntryEffectiveDate(b));
+                    break;
+                case 'amount':
+                    cmp = this.getEntryTotalHT(a) - this.getEntryTotalHT(b);
+                    break;
+                case 'code': {
+                    const ca = (a?.invoiceDossierService?.invoiceTypeOfService?.code || '').toLowerCase();
+                    const cb = (b?.invoiceDossierService?.invoiceTypeOfService?.code || '').toLowerCase();
+                    cmp = ca.localeCompare(cb, 'fr');
+                    break;
+                }
+                case 'duration':
+                    cmp = (Number(a?.nbrOfMinutes) || 0) - (Number(b?.nbrOfMinutes) || 0);
+                    break;
+                case 'title': {
+                    const ta = (a?.invoiceTitle || a?.invoiceDossierService?.invoiceTypeOfService?.description || '').toLowerCase();
+                    const tb = (b?.invoiceTitle || b?.invoiceDossierService?.invoiceTypeOfService?.description || '').toLowerCase();
+                    cmp = ta.localeCompare(tb, 'fr');
+                    break;
+                }
+            }
+            if (cmp === 0) {
+                return ((a?.id ?? 0) - (b?.id ?? 0)) * mult;
+            }
+            return cmp * mult;
+        }).map((e, idx) => ({ ...e, displayOrder: idx + 1 }));
+
+        this.timeEntries.set(sorted);
+    }
+
+    moveEntry(index: number, delta: number) {
+        if (this.invoice()?.status !== 'DRAFT') return;
+        const list = [...this.timeEntries()];
+        const target = index + delta;
+        if (target < 0 || target >= list.length) return;
+        const [moved] = list.splice(index, 1);
+        list.splice(target, 0, moved);
+        this.entrySortBy.set(null);
+        this.timeEntries.set(list.map((e, idx) => ({ ...e, displayOrder: idx + 1 })));
+    }
+
+    onEntryDragStart(index: number, event: DragEvent) {
+        if (this.invoice()?.status !== 'DRAFT') return;
+        this.draggedEntryIndex.set(index);
+        if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', String(index));
+        }
+    }
+
+    onEntryDragOver(index: number, event: DragEvent) {
+        if (this.draggedEntryIndex() === null || this.invoice()?.status !== 'DRAFT') return;
+        event.preventDefault();
+        if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = 'move';
+        }
+        if (this.dragOverEntryIndex() !== index) {
+            this.dragOverEntryIndex.set(index);
+        }
+    }
+
+    onEntryDrop(targetIndex: number, event: DragEvent) {
+        event.preventDefault();
+        const fromIndex = this.draggedEntryIndex();
+        this.draggedEntryIndex.set(null);
+        this.dragOverEntryIndex.set(null);
+        if (fromIndex === null || fromIndex === targetIndex || this.invoice()?.status !== 'DRAFT') return;
+        const list = [...this.timeEntries()];
+        const [moved] = list.splice(fromIndex, 1);
+        list.splice(targetIndex, 0, moved);
+        this.entrySortBy.set(null);
+        this.timeEntries.set(list.map((e, idx) => ({ ...e, displayOrder: idx + 1 })));
+    }
+
+    onEntryDragEnd() {
+        this.draggedEntryIndex.set(null);
+        this.dragOverEntryIndex.set(null);
+    }
+
+    // --- Réordonnancement & Tri rapide des Notes de frais / Débours ---
+    sortExpensesBy(criterion: 'date' | 'amount' | 'category' | 'description' | 'vat') {
+        if (this.invoice()?.status !== 'DRAFT' || this.invoiceExpenses().length <= 1) return;
+        let dir: 'asc' | 'desc';
+        if (this.expenseSortBy() === criterion) {
+            dir = this.expenseSortDir() === 'asc' ? 'desc' : 'asc';
+        } else {
+            dir = criterion === 'amount' ? 'desc' : 'asc';
+        }
+        this.expenseSortBy.set(criterion);
+        this.expenseSortDir.set(dir);
+        const mult = dir === 'asc' ? 1 : -1;
+
+        const sorted = [...this.invoiceExpenses()].sort((a, b) => {
+            let cmp = 0;
+            switch (criterion) {
+                case 'date':
+                    cmp = (a.expenseDate || '').localeCompare(b.expenseDate || '');
+                    break;
+                case 'amount':
+                    cmp = this.getExpenseTotalHT(a) - this.getExpenseTotalHT(b);
+                    break;
+                case 'category': {
+                    const ca = this.dossierExpenseService.getCategoryLabel(a.category).toLowerCase();
+                    const cb = this.dossierExpenseService.getCategoryLabel(b.category).toLowerCase();
+                    cmp = ca.localeCompare(cb, 'fr');
+                    break;
+                }
+                case 'description':
+                    cmp = (a.description || '').toLowerCase().localeCompare((b.description || '').toLowerCase(), 'fr');
+                    break;
+                case 'vat':
+                    cmp = (a.vatApplicable ? 0 : 1) - (b.vatApplicable ? 0 : 1);
+                    break;
+            }
+            if (cmp === 0) {
+                return ((a.id ?? 0) - (b.id ?? 0)) * mult;
+            }
+            return cmp * mult;
+        }).map((e, idx) => ({ ...e, displayOrder: idx + 1 }));
+
+        this.invoiceExpenses.set(sorted);
+    }
+
+    moveExpense(index: number, delta: number) {
+        if (this.invoice()?.status !== 'DRAFT') return;
+        const list = [...this.invoiceExpenses()];
+        const target = index + delta;
+        if (target < 0 || target >= list.length) return;
+        const [moved] = list.splice(index, 1);
+        list.splice(target, 0, moved);
+        this.expenseSortBy.set(null);
+        this.invoiceExpenses.set(list.map((e, idx) => ({ ...e, displayOrder: idx + 1 })));
+    }
+
+    onExpenseDragStart(index: number, event: DragEvent) {
+        if (this.invoice()?.status !== 'DRAFT') return;
+        this.draggedExpenseIndex.set(index);
+        if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', String(index));
+        }
+    }
+
+    onExpenseDragOver(index: number, event: DragEvent) {
+        if (this.draggedExpenseIndex() === null || this.invoice()?.status !== 'DRAFT') return;
+        event.preventDefault();
+        if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = 'move';
+        }
+        if (this.dragOverExpenseIndex() !== index) {
+            this.dragOverExpenseIndex.set(index);
+        }
+    }
+
+    onExpenseDrop(targetIndex: number, event: DragEvent) {
+        event.preventDefault();
+        const fromIndex = this.draggedExpenseIndex();
+        this.draggedExpenseIndex.set(null);
+        this.dragOverExpenseIndex.set(null);
+        if (fromIndex === null || fromIndex === targetIndex || this.invoice()?.status !== 'DRAFT') return;
+        const list = [...this.invoiceExpenses()];
+        const [moved] = list.splice(fromIndex, 1);
+        list.splice(targetIndex, 0, moved);
+        this.expenseSortBy.set(null);
+        this.invoiceExpenses.set(list.map((e, idx) => ({ ...e, displayOrder: idx + 1 })));
+    }
+
+    onExpenseDragEnd() {
+        this.draggedExpenseIndex.set(null);
+        this.dragOverExpenseIndex.set(null);
     }
 
     private normalizeDateToYmd(dateVal?: string | Date | null): string {
@@ -681,6 +907,14 @@ export class InvoiceEditorComponent implements OnInit {
         ).then(confirmed => {
             if (confirmed) {
                 const isClientRecipient = this.recipientType() === 'CLIENT';
+                const orderedEntries = this.timeEntries().map((e, idx) => ({
+                    ...e,
+                    displayOrder: idx + 1
+                }));
+                const orderedExpenses = this.invoiceExpenses().map((e, idx) => ({
+                    ...e,
+                    displayOrder: idx + 1
+                }));
                 const updatedInvoice: InvoiceEntity = {
                     ...currentInvoice,
                     status: this.status(),
@@ -689,9 +923,9 @@ export class InvoiceEditorComponent implements OnInit {
                     subtotalAmount: this.subtotalAmount(),
                     taxRate: this.vatRate(),
                     totalAmount: this.totalAmount(),
-                    invoiceTimeEntries: this.timeEntries(),
-                    expenseIds: this.invoiceExpenses().filter(e => !!e.id).map(e => e.id!),
-                    expenses: this.invoiceExpenses(),
+                    invoiceTimeEntries: orderedEntries,
+                    expenseIds: orderedExpenses.filter(e => !!e.id).map(e => e.id!),
+                    expenses: orderedExpenses,
                     recipientType: this.recipientType(),
                     recipientName: isClientRecipient ? null : (this.recipientName().trim() || null),
                     recipientAddress: isClientRecipient ? null : (this.recipientAddress().trim() || null),

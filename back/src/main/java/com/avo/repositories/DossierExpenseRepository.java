@@ -23,6 +23,10 @@ public interface DossierExpenseRepository extends JpaRepository<DossierExpense, 
 
     List<DossierExpense> findByInvoiceIdOrderByExpenseDateAscIdAsc(Long invoiceId);
 
+    @Query("SELECT e FROM DossierExpense e WHERE e.invoice.id = :invoiceId " +
+           "ORDER BY COALESCE(e.displayOrder, 2147483647) ASC, e.expenseDate ASC, e.id ASC")
+    List<DossierExpense> findByInvoiceIdOrdered(@Param("invoiceId") Long invoiceId);
+
     @Query("SELECT e FROM DossierExpense e LEFT JOIN FETCH e.dossier d LEFT JOIN FETCH e.invoice i " +
            "WHERE (:paidByType IS NULL OR e.paidByType = :paidByType) " +
            "AND (:paidByUserId IS NULL OR e.paidByUserId = :paidByUserId) " +

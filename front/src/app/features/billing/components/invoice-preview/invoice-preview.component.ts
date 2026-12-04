@@ -75,6 +75,22 @@ export class InvoicePreviewComponent implements OnInit {
     // Load Invoice
     this.invoiceService.findById(invoiceId).subscribe({
       next: (invData) => {
+        if (invData?.invoiceTimeEntries?.length) {
+          invData.invoiceTimeEntries = [...invData.invoiceTimeEntries].sort((a: any, b: any) => {
+            const oa = a.displayOrder ?? Number.MAX_SAFE_INTEGER;
+            const ob = b.displayOrder ?? Number.MAX_SAFE_INTEGER;
+            if (oa !== ob) return oa - ob;
+            return (a.id ?? 0) - (b.id ?? 0);
+          });
+        }
+        if (invData?.expenses?.length) {
+          invData.expenses = [...invData.expenses].sort((a: any, b: any) => {
+            const oa = a.displayOrder ?? Number.MAX_SAFE_INTEGER;
+            const ob = b.displayOrder ?? Number.MAX_SAFE_INTEGER;
+            if (oa !== ob) return oa - ob;
+            return (a.id ?? 0) - (b.id ?? 0);
+          });
+        }
         this.invoice.set(invData);
         // Load Profile
         this.cabinetProfileService.getProfile().subscribe({

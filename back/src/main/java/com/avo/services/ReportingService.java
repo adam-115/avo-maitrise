@@ -545,7 +545,17 @@ public class ReportingService {
             // Prepare Data Source
             List<Map<String, ?>> dataSourceList = new ArrayList<>();
             if (invoice.getInvoiceTimeEntries() != null) {
-                for (InvoiceTimeEntry entry : invoice.getInvoiceTimeEntries()) {
+                List<InvoiceTimeEntry> sortedTimeEntries = new ArrayList<>(invoice.getInvoiceTimeEntries());
+                sortedTimeEntries.sort(
+                    java.util.Comparator.comparing(
+                        InvoiceTimeEntry::getDisplayOrder,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())
+                    ).thenComparing(
+                        InvoiceTimeEntry::getId,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())
+                    )
+                );
+                for (InvoiceTimeEntry entry : sortedTimeEntries) {
                     Map<String, Object> row = new HashMap<>();
                     boolean showCode = entry.getShowCodeOnInvoice() == null || entry.getShowCodeOnInvoice();
                     boolean showDesc = entry.getShowDescriptionOnInvoice() == null || entry.getShowDescriptionOnInvoice();
@@ -624,7 +634,7 @@ public class ReportingService {
             }
 
             // Ajouter les notes de frais / débours rattachés à la facture
-            List<com.avo.entities.DossierExpense> invoiceExpenses = dossierExpenseRepository.findByInvoiceIdOrderByExpenseDateAscIdAsc(invoice.getId());
+            List<com.avo.entities.DossierExpense> invoiceExpenses = dossierExpenseRepository.findByInvoiceIdOrdered(invoice.getId());
             if (invoiceExpenses != null && !invoiceExpenses.isEmpty()) {
                 for (com.avo.entities.DossierExpense exp : invoiceExpenses) {
                     Map<String, Object> row = new HashMap<>();

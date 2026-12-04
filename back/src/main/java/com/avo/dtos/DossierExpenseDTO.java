@@ -72,6 +72,7 @@ public class DossierExpenseDTO {
     private Boolean showCategoryOnInvoice;
     private Boolean showDescriptionOnInvoice;
     private Boolean showQuantityOnInvoice;
+    private Integer displayOrder;
 
     private Date creationDate;
 }

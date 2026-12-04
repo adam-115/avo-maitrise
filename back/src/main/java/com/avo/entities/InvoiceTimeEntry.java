@@ -65,6 +65,9 @@ public class InvoiceTimeEntry {
     @Column(name = "show_date_on_invoice", nullable = false)
     private Boolean showDateOnInvoice = true;
 
+    @Column(name = "display_order")
+    private Integer displayOrder;
+
     @PrePersist
     @PreUpdate
     private void ensureDefaults() {

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="v0.0.63-add-display-order-to-invoice-time-entry" author="antigravity">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="invoice_time_entry" columnName="display_order"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="invoice_time_entry">
+            <column name="display_order" type="INTEGER"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="v0.0.63-add-display-order-to-dossier-expense" author="antigravity">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="dossier_expense" columnName="display_order"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="dossier_expense">
+            <column name="display_order" type="INTEGER"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

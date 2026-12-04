@@ -44,6 +44,7 @@ export interface DossierExpense {
   showCategoryOnInvoice?: boolean;
   showDescriptionOnInvoice?: boolean;
   showQuantityOnInvoice?: boolean;
+  displayOrder?: number | null;
   creationDate?: string;
 }
 

@@ -827,6 +827,7 @@ export interface InvoiceDossierService {
   showCodeOnInvoice?: boolean;
   invoiceDate?: string | null;
   showDateOnInvoice?: boolean;
+  displayOrder?: number | null;
 }
 
 export enum InvoiceStatusEnum {
@@ -881,6 +882,7 @@ export interface InvoiceTimeEntry {
   showCodeOnInvoice?: boolean;
   invoiceDate?: string | null;
   showDateOnInvoice?: boolean;
+  displayOrder?: number | null;
 }
 
 export interface CabinetBillingRecipient {

@@ -30,4 +30,5 @@ public class InvoiceTimeEntryDTO {
     private Boolean showCodeOnInvoice;
     private LocalDate invoiceDate;
     private Boolean showDateOnInvoice;
+    private Integer displayOrder;
 }

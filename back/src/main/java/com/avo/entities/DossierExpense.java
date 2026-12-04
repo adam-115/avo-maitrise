@@ -131,6 +131,9 @@ public class DossierExpense {
     @Column(name = "show_quantity_on_invoice", nullable = false)
     private Boolean showQuantityOnInvoice = true;
 
+    @Column(name = "display_order")
+    private Integer displayOrder;
+
     @Column(name = "creation_date")
     private Date creationDate = new Date();
 
