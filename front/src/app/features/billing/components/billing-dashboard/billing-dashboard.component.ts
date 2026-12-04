@@ -20,17 +20,23 @@ export class BillingDashboardComponent implements OnInit {
 
     unbilledDossiers = signal<UnbilledDossierSummary[]>([]);
     searchTerm = signal<string>('');
+    assistanceJudiciaireOnly = signal<boolean>(false);
     currentPage = signal<number>(1);
     pageSize = signal<number>(10);
     pageSizeOptions = [5, 10, 25, 50];
 
     filteredUnbilledDossiers = computed(() => {
         const query = this.searchTerm().toLowerCase().trim();
-        const list = this.unbilledDossiers();
+        const ajOnly = this.assistanceJudiciaireOnly();
+        let list = this.unbilledDossiers();
+        if (ajOnly) {
+            list = list.filter(d => !!d.assistanceJudiciaire);
+        }
         if (!query) return list;
         return list.filter(d => 
             (d.dossierTitre && d.dossierTitre.toLowerCase().includes(query)) ||
             (d.referenceInterne && d.referenceInterne.toLowerCase().includes(query)) ||
+            (d.referenceAssistanceJudiciaire && d.referenceAssistanceJudiciaire.toLowerCase().includes(query)) ||
             (d.clientName && d.clientName.toLowerCase().includes(query))
         );
     });
@@ -72,6 +78,11 @@ export class BillingDashboardComponent implements OnInit {
 
     onSearchChange(value: string): void {
         this.searchTerm.set(value);
+        this.currentPage.set(1);
+    }
+
+    toggleAssistanceJudiciaireFilter(): void {
+        this.assistanceJudiciaireOnly.set(!this.assistanceJudiciaireOnly());
         this.currentPage.set(1);
     }
 

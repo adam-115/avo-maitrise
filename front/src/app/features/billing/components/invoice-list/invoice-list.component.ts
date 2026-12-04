@@ -43,7 +43,8 @@ export class InvoiceListComponent implements OnInit {
         'dossier.id': null as any,
         issueDateFrom: '',
         issueDateTo: '',
-        status: '' as any
+        status: '' as any,
+        assistanceJudiciaireOnly: false
     };
 
     invoiceStatusOptions = Object.values(InvoiceStatusEnum);
@@ -69,7 +70,8 @@ export class InvoiceListComponent implements OnInit {
             this.filters['dossier.id'] ||
             this.filters.issueDateFrom ||
             this.filters.issueDateTo ||
-            this.filters.status
+            this.filters.status ||
+            this.filters.assistanceJudiciaireOnly
         );
     }
 
@@ -109,6 +111,12 @@ export class InvoiceListComponent implements OnInit {
         this.searchSubject.next();
     }
 
+    toggleAssistanceJudiciaireFilter() {
+        this.filters.assistanceJudiciaireOnly = !this.filters.assistanceJudiciaireOnly;
+        this.currentPage.set(0);
+        this.loadInvoices();
+    }
+
     resetFilters() {
         this.filters = {
             numeroFacture: '',
@@ -116,7 +124,8 @@ export class InvoiceListComponent implements OnInit {
             'dossier.id': null as any,
             issueDateFrom: '',
             issueDateTo: '',
-            status: '' as any
+            status: '' as any,
+            assistanceJudiciaireOnly: false
         };
         this.selectedClientName.set(null);
         this.selectedDossierName.set(null);
@@ -185,6 +194,10 @@ export class InvoiceListComponent implements OnInit {
         let apiFilters: any = { ...searchFilters };
         delete apiFilters.issueDateFrom;
         delete apiFilters.issueDateTo;
+        delete apiFilters.assistanceJudiciaireOnly;
+        if (this.filters.assistanceJudiciaireOnly) {
+            apiFilters['dossier.assistanceJudiciaire'] = true;
+        }
         if (issueDates.length > 0) {
             apiFilters.issueDate = issueDates;
         }

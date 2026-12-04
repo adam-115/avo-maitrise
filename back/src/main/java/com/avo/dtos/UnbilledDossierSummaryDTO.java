@@ -16,4 +16,6 @@ public class UnbilledDossierSummaryDTO {
     private String clientName;
     private long unbilledMinutes;
     private double unbilledAmountHT;
+    private boolean assistanceJudiciaire;
+    private String referenceAssistanceJudiciaire;
 }

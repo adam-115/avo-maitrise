@@ -151,8 +151,9 @@ public class BillingDashboardController {
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate,
             @RequestParam(required = false) Long lawyerId,
-            @RequestParam(required = false) String status) {
-        return ResponseEntity.ok(billingDashboardService.getPrestationTracking(startDate, endDate, lawyerId, status));
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Boolean assistanceJudiciaireOnly) {
+        return ResponseEntity.ok(billingDashboardService.getPrestationTracking(startDate, endDate, lawyerId, status, assistanceJudiciaireOnly));
     }
 
     @GetMapping("/prestations-tracking/csv")
@@ -160,8 +161,9 @@ public class BillingDashboardController {
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate,
             @RequestParam(required = false) Long lawyerId,
-            @RequestParam(required = false) String status) {
-        byte[] csv = billingDashboardService.exportPrestationTrackingCsv(startDate, endDate, lawyerId, status);
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Boolean assistanceJudiciaireOnly) {
+        byte[] csv = billingDashboardService.exportPrestationTrackingCsv(startDate, endDate, lawyerId, status, assistanceJudiciaireOnly);
         String filename = "suivi-prestations-" + (startDate != null ? startDate : "all") + "_" + (endDate != null ? endDate : "now") + ".csv";
         return ResponseEntity.ok()
                 .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")

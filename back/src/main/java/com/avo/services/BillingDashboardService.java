@@ -195,6 +195,15 @@ public class BillingDashboardService {
                     }
                 }
             }
+            boolean isAj = false;
+            String ajRef = null;
+            if (p.getDossierId() != null) {
+                com.avo.entities.Dossier dos = dossierRepository.findById(p.getDossierId()).orElse(null);
+                if (dos != null) {
+                    isAj = dos.isAssistanceJudiciaire();
+                    ajRef = dos.getReferenceAssistanceJudiciaire();
+                }
+            }
             return new UnbilledDossierSummaryDTO(
                 p.getDossierId(),
                 p.getDossierTitre(),
@@ -202,7 +211,9 @@ public class BillingDashboardService {
                 p.getClientId(),
                 clientName,
                 p.getUnbilledMinutes() != null ? p.getUnbilledMinutes() : 0,
-                p.getUnbilledAmountHT() != null ? p.getUnbilledAmountHT() : 0.0
+                p.getUnbilledAmountHT() != null ? p.getUnbilledAmountHT() : 0.0,
+                isAj,
+                ajRef
             );
         }).collect(Collectors.toList());
     }
@@ -392,6 +403,14 @@ public class BillingDashboardService {
                                                                     java.time.LocalDate endDate,
                                                                     Long lawyerId,
                                                                     String statusStr) {
+        return getPrestationTracking(startDate, endDate, lawyerId, statusStr, null);
+    }
+
+    public com.avo.dtos.PrestationTrackingDTO getPrestationTracking(java.time.LocalDate startDate,
+                                                                    java.time.LocalDate endDate,
+                                                                    Long lawyerId,
+                                                                    String statusStr,
+                                                                    Boolean assistanceJudiciaireOnly) {
         InvoiceDossierServiceStatusEnum statusEnum = null;
         if (statusStr != null && !statusStr.isBlank() && !"ALL".equalsIgnoreCase(statusStr)) {
             try {
@@ -417,6 +436,8 @@ public class BillingDashboardService {
             }
             if (startDate != null && (effDate == null || effDate.isBefore(startDate))) continue;
             if (endDate != null && (effDate == null || effDate.isAfter(endDate))) continue;
+            boolean isAj = s.getDossier() != null && s.getDossier().isAssistanceJudiciaire();
+            if (Boolean.TRUE.equals(assistanceJudiciaireOnly) && !isAj) continue;
 
             int mins = s.getNbrOfMinutes();
             java.math.BigDecimal price5 = (s.getInvoiceTypeOfService() != null && s.getInvoiceTypeOfService().getPrice5min() != null)
@@ -481,7 +502,9 @@ public class BillingDashboardService {
                     s.getDoneBy() != null ? s.getDoneBy().getId() : null,
                     s.getDoneBy() != null ? formatAppUserName(s.getDoneBy()) : null,
                     s.getCreatedBy() != null ? s.getCreatedBy().getId() : null,
-                    s.getCreatedBy() != null ? formatAppUserName(s.getCreatedBy()) : null
+                    s.getCreatedBy() != null ? formatAppUserName(s.getCreatedBy()) : null,
+                    isAj,
+                    s.getDossier() != null ? s.getDossier().getReferenceAssistanceJudiciaire() : null
             ));
         }
 
@@ -503,7 +526,15 @@ public class BillingDashboardService {
                                               java.time.LocalDate endDate,
                                               Long lawyerId,
                                               String statusStr) {
-        com.avo.dtos.PrestationTrackingDTO data = getPrestationTracking(startDate, endDate, lawyerId, statusStr);
+        return exportPrestationTrackingCsv(startDate, endDate, lawyerId, statusStr, null);
+    }
+
+    public byte[] exportPrestationTrackingCsv(java.time.LocalDate startDate,
+                                              java.time.LocalDate endDate,
+                                              Long lawyerId,
+                                              String statusStr,
+                                              Boolean assistanceJudiciaireOnly) {
+        com.avo.dtos.PrestationTrackingDTO data = getPrestationTracking(startDate, endDate, lawyerId, statusStr, assistanceJudiciaireOnly);
         StringBuilder sb = new StringBuilder();
         sb.append('\uFEFF');
         sb.append("Suivi des prestations par avocat\r\n");
@@ -513,7 +544,7 @@ public class BillingDashboardService {
           .append(endDate != null ? endDate.toString() : "Aujourd'hui")
           .append("\r\n\r\n");
 
-        sb.append("Date prestation;Avocat (Réalisé par);Saisi par;Réf. Dossier;Dossier;Client;Code;Type de prestation;Détails;Durée (min);Montant HT;Statut\r\n");
+        sb.append("Date prestation;Avocat (Réalisé par);Saisi par;Réf. Dossier;Dossier;Client;Assistance Judiciaire;Réf. AJ;Code;Type de prestation;Détails;Durée (min);Montant HT;Statut\r\n");
         for (com.avo.dtos.PrestationTrackingDTO.PrestationTrackingItemDTO item : data.getItems()) {
             sb.append(item.getServiceDate() != null ? item.getServiceDate().toString() : "").append(';')
               .append(escapeCsv(item.getDoneByName() != null ? item.getDoneByName() : (item.getCreatedByName() != null ? item.getCreatedByName() : "Non attribué"))).append(';')
@@ -521,6 +552,8 @@ public class BillingDashboardService {
               .append(escapeCsv(item.getDossierRef())).append(';')
               .append(escapeCsv(item.getDossierTitre())).append(';')
               .append(escapeCsv(item.getClientName())).append(';')
+              .append(item.isAssistanceJudiciaire() ? "Oui" : "Non").append(';')
+              .append(escapeCsv(item.getReferenceAssistanceJudiciaire())).append(';')
               .append(escapeCsv(item.getTypeCode())).append(';')
               .append(escapeCsv(item.getTypeDescription())).append(';')
               .append(escapeCsv(item.getInfo())).append(';')

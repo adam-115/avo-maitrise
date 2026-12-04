@@ -55,5 +55,7 @@ public class PrestationTrackingDTO {
         private String doneByName;
         private Long createdById;
         private String createdByName;
+        private boolean assistanceJudiciaire;
+        private String referenceAssistanceJudiciaire;
     }
 }

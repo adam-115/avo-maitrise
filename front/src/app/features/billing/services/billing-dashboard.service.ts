@@ -28,6 +28,8 @@ export interface UnbilledDossierSummary {
     clientName: string;
     unbilledMinutes: number;
     unbilledAmountHT: number;
+    assistanceJudiciaire?: boolean;
+    referenceAssistanceJudiciaire?: string | null;
 }
 
 export interface VatRateBreakdown {
@@ -93,6 +95,8 @@ export interface PrestationTrackingItem {
     doneByName: string | null;
     createdById: number | null;
     createdByName: string | null;
+    assistanceJudiciaire?: boolean;
+    referenceAssistanceJudiciaire?: string | null;
 }
 
 export interface PrestationTracking {
@@ -209,12 +213,14 @@ export class BillingDashboardService {
         endDate?: string;
         lawyerId?: number | null;
         status?: string;
+        assistanceJudiciaireOnly?: boolean;
     }): Observable<PrestationTracking> {
         let params = new HttpParams();
         if (filters.startDate) params = params.set('startDate', filters.startDate);
         if (filters.endDate) params = params.set('endDate', filters.endDate);
         if (filters.lawyerId) params = params.set('lawyerId', String(filters.lawyerId));
         if (filters.status && filters.status !== 'ALL') params = params.set('status', filters.status);
+        if (filters.assistanceJudiciaireOnly) params = params.set('assistanceJudiciaireOnly', 'true');
         return this.http.get<PrestationTracking>(`${this.apiUrl}/prestations-tracking`, { params });
     }
 
@@ -223,12 +229,14 @@ export class BillingDashboardService {
         endDate?: string;
         lawyerId?: number | null;
         status?: string;
+        assistanceJudiciaireOnly?: boolean;
     }): Observable<Blob> {
         let params = new HttpParams();
         if (filters.startDate) params = params.set('startDate', filters.startDate);
         if (filters.endDate) params = params.set('endDate', filters.endDate);
         if (filters.lawyerId) params = params.set('lawyerId', String(filters.lawyerId));
         if (filters.status && filters.status !== 'ALL') params = params.set('status', filters.status);
+        if (filters.assistanceJudiciaireOnly) params = params.set('assistanceJudiciaireOnly', 'true');
         return this.http.get(`${this.apiUrl}/prestations-tracking/csv`, { params, responseType: 'blob' });
     }
 }

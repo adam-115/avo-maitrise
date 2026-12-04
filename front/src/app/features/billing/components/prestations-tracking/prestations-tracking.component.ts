@@ -36,6 +36,7 @@ export class PrestationsTrackingComponent implements OnInit {
   endDate = signal<string>('');
   selectedLawyerId = signal<string>('ALL');
   selectedStatus = signal<string>('ALL');
+  assistanceJudiciaireOnly = signal<boolean>(false);
   searchTerm = signal<string>('');
 
   // Pagination
@@ -50,6 +51,7 @@ export class PrestationsTrackingComponent implements OnInit {
     return items.filter(item =>
       (item.dossierRef && item.dossierRef.toLowerCase().includes(q)) ||
       (item.dossierTitre && item.dossierTitre.toLowerCase().includes(q)) ||
+      (item.referenceAssistanceJudiciaire && item.referenceAssistanceJudiciaire.toLowerCase().includes(q)) ||
       (item.clientName && item.clientName.toLowerCase().includes(q)) ||
       (item.typeCode && item.typeCode.toLowerCase().includes(q)) ||
       (item.typeDescription && item.typeDescription.toLowerCase().includes(q)) ||
@@ -172,6 +174,11 @@ export class PrestationsTrackingComponent implements OnInit {
     this.loadData();
   }
 
+  toggleAssistanceJudiciaireFilter(): void {
+    this.assistanceJudiciaireOnly.set(!this.assistanceJudiciaireOnly());
+    this.loadData();
+  }
+
   loadData(): void {
     this.isLoading.set(true);
     const lawyerId = this.selectedLawyerId() !== 'ALL' ? Number(this.selectedLawyerId()) : null;
@@ -179,7 +186,8 @@ export class PrestationsTrackingComponent implements OnInit {
       startDate: this.startDate() || undefined,
       endDate: this.endDate() || undefined,
       lawyerId,
-      status: this.selectedStatus()
+      status: this.selectedStatus(),
+      assistanceJudiciaireOnly: this.assistanceJudiciaireOnly()
     }).pipe(
       catchError((err) => {
         console.error('Error loading prestations tracking', err);
@@ -200,7 +208,8 @@ export class PrestationsTrackingComponent implements OnInit {
       startDate: this.startDate() || undefined,
       endDate: this.endDate() || undefined,
       lawyerId,
-      status: this.selectedStatus()
+      status: this.selectedStatus(),
+      assistanceJudiciaireOnly: this.assistanceJudiciaireOnly()
     }).subscribe({
       next: (blob) => {
         const url = window.URL.createObjectURL(blob);
