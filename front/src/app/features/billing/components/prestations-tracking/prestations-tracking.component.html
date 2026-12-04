@@ -205,14 +205,63 @@
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead class="bg-slate-50">
-            <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              <th class="px-5 py-3.5">Date</th>
-              <th class="px-5 py-3.5">Avocat</th>
-              <th class="px-5 py-3.5">Dossier &amp; Client</th>
-              <th class="px-5 py-3.5">Prestation &amp; Détails</th>
-              <th class="px-5 py-3.5 text-center">Durée</th>
-              <th class="px-5 py-3.5 text-right">Montant HT</th>
-              <th class="px-5 py-3.5 text-center">Statut</th>
+            <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 select-none">
+              <th (click)="sortBy('date')" class="px-5 py-3.5 cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+                <div class="inline-flex items-center gap-1">
+                  <span>Date</span>
+                  <span class="text-[10px]" [ngClass]="sortColumn() === 'date' ? 'text-indigo-600' : 'text-slate-300'">
+                    {{ sortColumn() === 'date' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
+                  </span>
+                </div>
+              </th>
+              <th (click)="sortBy('lawyer')" class="px-5 py-3.5 cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+                <div class="inline-flex items-center gap-1">
+                  <span>Avocat</span>
+                  <span class="text-[10px]" [ngClass]="sortColumn() === 'lawyer' ? 'text-indigo-600' : 'text-slate-300'">
+                    {{ sortColumn() === 'lawyer' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
+                  </span>
+                </div>
+              </th>
+              <th (click)="sortBy('dossier')" class="px-5 py-3.5 cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+                <div class="inline-flex items-center gap-1">
+                  <span>Dossier &amp; Client</span>
+                  <span class="text-[10px]" [ngClass]="sortColumn() === 'dossier' ? 'text-indigo-600' : 'text-slate-300'">
+                    {{ sortColumn() === 'dossier' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
+                  </span>
+                </div>
+              </th>
+              <th (click)="sortBy('prestation')" class="px-5 py-3.5 cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+                <div class="inline-flex items-center gap-1">
+                  <span>Prestation &amp; Détails</span>
+                  <span class="text-[10px]" [ngClass]="sortColumn() === 'prestation' ? 'text-indigo-600' : 'text-slate-300'">
+                    {{ sortColumn() === 'prestation' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
+                  </span>
+                </div>
+              </th>
+              <th (click)="sortBy('duration')" class="px-5 py-3.5 text-center cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+                <div class="inline-flex items-center justify-center gap-1">
+                  <span>Durée</span>
+                  <span class="text-[10px]" [ngClass]="sortColumn() === 'duration' ? 'text-indigo-600' : 'text-slate-300'">
+                    {{ sortColumn() === 'duration' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
+                  </span>
+                </div>
+              </th>
+              <th (click)="sortBy('amount')" class="px-5 py-3.5 text-right cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <span>Montant HT</span>
+                  <span class="text-[10px]" [ngClass]="sortColumn() === 'amount' ? 'text-indigo-600' : 'text-slate-300'">
+                    {{ sortColumn() === 'amount' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
+                  </span>
+                </div>
+              </th>
+              <th (click)="sortBy('status')" class="px-5 py-3.5 text-center cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+                <div class="inline-flex items-center justify-center gap-1">
+                  <span>Statut</span>
+                  <span class="text-[10px]" [ngClass]="sortColumn() === 'status' ? 'text-indigo-600' : 'text-slate-300'">
+                    {{ sortColumn() === 'status' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
+                  </span>
+                </div>
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 text-xs">

@@ -39,16 +39,17 @@ export class PrestationsTrackingComponent implements OnInit {
   assistanceJudiciaireOnly = signal<boolean>(false);
   searchTerm = signal<string>('');
 
-  // Pagination
+  // Pagination & Tri
   currentPage = signal<number>(1);
   pageSize = signal<number>(15);
   pageSizeOptions = [10, 15, 25, 50];
+  sortColumn = signal<'date' | 'lawyer' | 'dossier' | 'prestation' | 'duration' | 'amount' | 'status'>('date');
+  sortDirection = signal<'asc' | 'desc'>('desc');
 
   filteredItems = computed(() => {
     const items = this.tracking()?.items || [];
     const q = this.searchTerm().toLowerCase().trim();
-    if (!q) return items;
-    return items.filter(item =>
+    const filtered = !q ? [...items] : items.filter(item =>
       (item.dossierRef && item.dossierRef.toLowerCase().includes(q)) ||
       (item.dossierTitre && item.dossierTitre.toLowerCase().includes(q)) ||
       (item.referenceAssistanceJudiciaire && item.referenceAssistanceJudiciaire.toLowerCase().includes(q)) ||
@@ -59,6 +60,49 @@ export class PrestationsTrackingComponent implements OnInit {
       (item.doneByName && item.doneByName.toLowerCase().includes(q)) ||
       (item.createdByName && item.createdByName.toLowerCase().includes(q))
     );
+
+    const col = this.sortColumn();
+    const dir = this.sortDirection() === 'asc' ? 1 : -1;
+
+    return filtered.sort((a, b) => {
+      let cmp = 0;
+      switch (col) {
+        case 'date': {
+          const da = (a.serviceDate || a.creationDate || '').toString();
+          const db = (b.serviceDate || b.creationDate || '').toString();
+          cmp = da.localeCompare(db);
+          break;
+        }
+        case 'lawyer': {
+          const la = (a.doneByName || a.createdByName || '').toLowerCase();
+          const lb = (b.doneByName || b.createdByName || '').toLowerCase();
+          cmp = la.localeCompare(lb, 'fr');
+          break;
+        }
+        case 'dossier': {
+          const da = `${a.dossierRef || ''} ${a.dossierTitre || ''} ${a.clientName || ''}`.toLowerCase();
+          const db = `${b.dossierRef || ''} ${b.dossierTitre || ''} ${b.clientName || ''}`.toLowerCase();
+          cmp = da.localeCompare(db, 'fr');
+          break;
+        }
+        case 'prestation': {
+          const pa = `${a.typeCode || ''} ${a.typeDescription || ''} ${a.info || ''}`.toLowerCase();
+          const pb = `${b.typeCode || ''} ${b.typeDescription || ''} ${b.info || ''}`.toLowerCase();
+          cmp = pa.localeCompare(pb, 'fr');
+          break;
+        }
+        case 'duration':
+          cmp = (a.nbrOfMinutes || 0) - (b.nbrOfMinutes || 0);
+          break;
+        case 'amount':
+          cmp = (Number(a.amountHT) || 0) - (Number(b.amountHT) || 0);
+          break;
+        case 'status':
+          cmp = this.getStatusLabel(a.status).localeCompare(this.getStatusLabel(b.status), 'fr');
+          break;
+      }
+      return cmp * dir;
+    });
   });
 
   totalPages = computed(() => Math.max(1, Math.ceil(this.filteredItems().length / this.pageSize())));
@@ -161,6 +205,16 @@ export class PrestationsTrackingComponent implements OnInit {
 
   goToPage(page: number): void {
     this.currentPage.set(Math.min(Math.max(1, page), this.totalPages()));
+  }
+
+  sortBy(column: 'date' | 'lawyer' | 'dossier' | 'prestation' | 'duration' | 'amount' | 'status'): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set(column === 'date' || column === 'duration' || column === 'amount' ? 'desc' : 'asc');
+    }
+    this.currentPage.set(1);
   }
 
   toggleLawyerCard(summary: LawyerPrestationSummary): void {

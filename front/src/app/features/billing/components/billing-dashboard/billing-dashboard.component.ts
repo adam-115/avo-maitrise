@@ -24,21 +24,52 @@ export class BillingDashboardComponent implements OnInit {
     currentPage = signal<number>(1);
     pageSize = signal<number>(10);
     pageSizeOptions = [5, 10, 25, 50];
+    sortColumn = signal<'dossier' | 'client' | 'time' | 'amount'>('amount');
+    sortDirection = signal<'asc' | 'desc'>('desc');
 
     filteredUnbilledDossiers = computed(() => {
         const query = this.searchTerm().toLowerCase().trim();
         const ajOnly = this.assistanceJudiciaireOnly();
-        let list = this.unbilledDossiers();
+        let list = [...this.unbilledDossiers()];
         if (ajOnly) {
             list = list.filter(d => !!d.assistanceJudiciaire);
         }
-        if (!query) return list;
-        return list.filter(d => 
-            (d.dossierTitre && d.dossierTitre.toLowerCase().includes(query)) ||
-            (d.referenceInterne && d.referenceInterne.toLowerCase().includes(query)) ||
-            (d.referenceAssistanceJudiciaire && d.referenceAssistanceJudiciaire.toLowerCase().includes(query)) ||
-            (d.clientName && d.clientName.toLowerCase().includes(query))
-        );
+        if (query) {
+            list = list.filter(d => 
+                (d.dossierTitre && d.dossierTitre.toLowerCase().includes(query)) ||
+                (d.referenceInterne && d.referenceInterne.toLowerCase().includes(query)) ||
+                (d.referenceAssistanceJudiciaire && d.referenceAssistanceJudiciaire.toLowerCase().includes(query)) ||
+                (d.clientName && d.clientName.toLowerCase().includes(query))
+            );
+        }
+
+        const col = this.sortColumn();
+        const dir = this.sortDirection() === 'asc' ? 1 : -1;
+
+        return list.sort((a, b) => {
+            let cmp = 0;
+            switch (col) {
+                case 'dossier': {
+                    const da = `${a.dossierTitre || ''} ${a.referenceInterne || ''}`.toLowerCase();
+                    const db = `${b.dossierTitre || ''} ${b.referenceInterne || ''}`.toLowerCase();
+                    cmp = da.localeCompare(db, 'fr');
+                    break;
+                }
+                case 'client': {
+                    const ca = (a.clientName || '').toLowerCase();
+                    const cb = (b.clientName || '').toLowerCase();
+                    cmp = ca.localeCompare(cb, 'fr');
+                    break;
+                }
+                case 'time':
+                    cmp = (a.unbilledMinutes || 0) - (b.unbilledMinutes || 0);
+                    break;
+                case 'amount':
+                    cmp = (Number(a.unbilledAmountHT) || 0) - (Number(b.unbilledAmountHT) || 0);
+                    break;
+            }
+            return cmp * dir;
+        });
     });
 
     totalPages = computed(() => Math.max(1, Math.ceil(this.filteredUnbilledDossiers().length / this.pageSize())));
@@ -94,6 +125,16 @@ export class BillingDashboardComponent implements OnInit {
     goToPage(page: number): void {
         const clamped = Math.min(Math.max(1, page), this.totalPages());
         this.currentPage.set(clamped);
+    }
+
+    sortBy(column: 'dossier' | 'client' | 'time' | 'amount'): void {
+        if (this.sortColumn() === column) {
+            this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+        } else {
+            this.sortColumn.set(column);
+            this.sortDirection.set(column === 'time' || column === 'amount' ? 'desc' : 'asc');
+        }
+        this.currentPage.set(1);
     }
 
     activeClientsCount = signal<number>(0);

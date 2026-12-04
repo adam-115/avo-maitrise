@@ -571,11 +571,39 @@
     <div class="overflow-x-auto">
       <table class="w-full text-left border-collapse">
         <thead class="bg-slate-50/50">
-          <tr class="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
-            <th class="px-6 py-3.5">{{ 'BILLING_DASHBOARD.DOSSIER' | translate }}</th>
-            <th class="px-6 py-3.5">{{ 'BILLING_DASHBOARD.CLIENT' | translate }}</th>
-            <th class="px-6 py-3.5 text-right">{{ 'BILLING_DASHBOARD.UNBILLED_TIME' | translate }}</th>
-            <th class="px-6 py-3.5 text-right">{{ 'BILLING_DASHBOARD.UNBILLED_AMOUNT_HT' | translate }}</th>
+          <tr class="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 select-none">
+            <th (click)="sortBy('dossier')" class="px-6 py-3.5 cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+              <div class="inline-flex items-center gap-1">
+                <span>{{ 'BILLING_DASHBOARD.DOSSIER' | translate }}</span>
+                <span class="text-[10px]" [ngClass]="sortColumn() === 'dossier' ? 'text-indigo-600' : 'text-slate-300'">
+                  {{ sortColumn() === 'dossier' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
+                </span>
+              </div>
+            </th>
+            <th (click)="sortBy('client')" class="px-6 py-3.5 cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+              <div class="inline-flex items-center gap-1">
+                <span>{{ 'BILLING_DASHBOARD.CLIENT' | translate }}</span>
+                <span class="text-[10px]" [ngClass]="sortColumn() === 'client' ? 'text-indigo-600' : 'text-slate-300'">
+                  {{ sortColumn() === 'client' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
+                </span>
+              </div>
+            </th>
+            <th (click)="sortBy('time')" class="px-6 py-3.5 text-right cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+              <div class="inline-flex items-center justify-end gap-1">
+                <span>{{ 'BILLING_DASHBOARD.UNBILLED_TIME' | translate }}</span>
+                <span class="text-[10px]" [ngClass]="sortColumn() === 'time' ? 'text-indigo-600' : 'text-slate-300'">
+                  {{ sortColumn() === 'time' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
+                </span>
+              </div>
+            </th>
+            <th (click)="sortBy('amount')" class="px-6 py-3.5 text-right cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+              <div class="inline-flex items-center justify-end gap-1">
+                <span>{{ 'BILLING_DASHBOARD.UNBILLED_AMOUNT_HT' | translate }}</span>
+                <span class="text-[10px]" [ngClass]="sortColumn() === 'amount' ? 'text-indigo-600' : 'text-slate-300'">
+                  {{ sortColumn() === 'amount' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}
+                </span>
+              </div>
+            </th>
             <th class="px-6 py-3.5 text-center">{{ 'BILLING_DASHBOARD.ACTION' | translate }}</th>
           </tr>
         </thead>
