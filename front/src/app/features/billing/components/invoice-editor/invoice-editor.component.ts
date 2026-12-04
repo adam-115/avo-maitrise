@@ -76,6 +76,8 @@ export class InvoiceEditorComponent implements OnInit {
     statusOptions = Object.values(InvoiceStatusEnum);
 
     showGenerateInvoiceModal = signal<boolean>(false);
+    isPrintingPdf = signal<boolean>(false);
+    isDownloadingPdf = signal<boolean>(false);
     unbilledEntries = signal<InvoiceTimeEntry[]>([]);
     editingDisplayIndex = signal<number | null>(null);
     showGlobalDisplayModal = signal<boolean>(false);
@@ -565,6 +567,52 @@ export class InvoiceEditorComponent implements OnInit {
 
     goBack() {
         this.location.back();
+    }
+
+    printPdf() {
+        const inv = this.invoice();
+        if (!inv || !inv.id || this.isPrintingPdf()) return;
+        this.isPrintingPdf.set(true);
+        this.invoiceService.downloadInvoicePdf(inv.id).subscribe({
+            next: (blob: Blob) => {
+                this.isPrintingPdf.set(false);
+                const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+                const url = window.URL.createObjectURL(pdfBlob);
+                const pdfWindow = window.open(url, '_blank');
+                if (!pdfWindow) {
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.target = '_blank';
+                    link.click();
+                }
+                setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+            },
+            error: () => {
+                this.isPrintingPdf.set(false);
+                this.alertService.displayMessage('Erreur', 'Impossible de générer le PDF pour impression.', 'error');
+            }
+        });
+    }
+
+    downloadPdf() {
+        const inv = this.invoice();
+        if (!inv || !inv.id || this.isDownloadingPdf()) return;
+        this.isDownloadingPdf.set(true);
+        this.invoiceService.downloadInvoicePdf(inv.id).subscribe({
+            next: (blob: Blob) => {
+                this.isDownloadingPdf.set(false);
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `Facture_${inv.numeroFacture || inv.id}.pdf`;
+                link.click();
+                window.URL.revokeObjectURL(url);
+            },
+            error: () => {
+                this.isDownloadingPdf.set(false);
+                this.alertService.displayMessage('Erreur', 'Impossible de télécharger le PDF de la facture.', 'error');
+            }
+        });
     }
 
     onRecipientTypeChange(newType: string) {

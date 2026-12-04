@@ -1,22 +1,69 @@
 <div class="p-6 max-w-7xl mx-auto" *ngIf="invoice()">
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div class="flex items-center gap-4">
-            <button (click)="goBack()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 transition">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+    <!-- Top Breadcrumb & PDF Bar -->
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-4 sm:px-6 rounded-2xl border border-slate-200 shadow-xs mb-6">
+        <div class="flex items-center gap-3 flex-wrap">
+            <button type="button" (click)="goBack()"
+                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                <svg class="w-4 h-4 text-slate-600 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                </svg>
+                <span>{{ 'INVOICE_PREVIEW.BACK' | translate }}</span>
             </button>
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight text-slate-900">{{ 'INVOICE_EDITOR.INVOICE_TITLE' | translate }} {{ invoice()?.numeroFacture }}</h1>
-                <p class="text-sm text-slate-500 mt-1">{{ 'INVOICE_EDITOR.CREATED_ON' | translate }} {{ invoice()?.issueDate | date:'shortDate' }}</p>
-            </div>
+
+            <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+
+            <nav class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                <a routerLink="/home/billing" class="hover:text-indigo-600 transition-colors">{{ 'INVOICE_PREVIEW.BREADCRUMB_BILLING' | translate }}</a>
+                <svg class="w-3.5 h-3.5 text-slate-300 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                <span class="text-slate-900 font-mono font-bold">{{ invoice()?.numeroFacture || ('INVOICE_PREVIEW.DRAFT' | translate) }}</span>
+            </nav>
         </div>
-        <div class="flex items-center gap-3">
-            <button (click)="goBack()" class="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 shadow-sm transition">
+
+        <div class="flex items-center gap-2.5 flex-wrap w-full sm:w-auto justify-end">
+            <!-- Imprimer (PDF) -->
+            <button type="button" (click)="printPdf()" [disabled]="isPrintingPdf() || isDownloadingPdf()"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:border-slate-400 shadow-2xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                @if (isPrintingPdf()) {
+                    <div class="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                    <span>{{ 'COMMON.LOADING' | translate }}...</span>
+                } @else {
+                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                    </svg>
+                    <span>{{ 'INVOICE_PREVIEW.PRINT' | translate }}</span>
+                }
+            </button>
+
+            <!-- Télécharger PDF -->
+            <button type="button" (click)="downloadPdf()" [disabled]="isDownloadingPdf() || isPrintingPdf()"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-700 hover:to-cyan-700 shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                @if (isDownloadingPdf()) {
+                    <div class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <span>{{ 'COMMON.LOADING' | translate }}...</span>
+                } @else {
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <span>{{ 'INVOICE_PREVIEW.DOWNLOAD_PDF' | translate }}</span>
+                }
+            </button>
+
+            <button type="button" (click)="goBack()"
+                class="px-4 py-2 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 shadow-2xs transition cursor-pointer">
                 {{ 'INVOICE_EDITOR.CANCEL' | translate }}
             </button>
-            <button (click)="saveInvoice()" class="px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition">
+            <button type="button" (click)="saveInvoice()"
+                class="btn-emerald px-4 py-2 rounded-xl text-xs font-bold text-white transition cursor-pointer">
                 {{ 'INVOICE_EDITOR.SAVE_CHANGES' | translate }}
             </button>
+        </div>
+    </div>
+
+    <!-- Header Titre -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">{{ 'INVOICE_EDITOR.INVOICE_TITLE' | translate }} {{ invoice()?.numeroFacture }}</h1>
+            <p class="text-sm text-slate-500 mt-0.5">{{ 'INVOICE_EDITOR.CREATED_ON' | translate }} {{ invoice()?.issueDate | date:'shortDate' }}</p>
         </div>
     </div>
 
