@@ -55,6 +55,70 @@ export class ExpenseReimbursementsComponent implements OnInit {
   startDate = signal<string>('');
   endDate = signal<string>('');
 
+  // Sorting
+  sortColumn = signal<'date' | 'lawyer' | 'dossier' | 'category' | 'amount' | 'receipt' | 'status'>('date');
+  sortDirection = signal<'asc' | 'desc'>('desc');
+
+  sortedExpenses = computed<DossierExpense[]>(() => {
+    const col = this.sortColumn();
+    const dir = this.sortDirection() === 'asc' ? 1 : -1;
+    const statusLabel = (st?: string): string => {
+      if (st === 'REIMBURSED') return 'remboursée';
+      if (st === 'APPROVED') return 'acceptée · à rembourser';
+      if (st === 'REJECTED') return 'refusée';
+      return 'en attente validation';
+    };
+
+    return [...this.expenses()].sort((a, b) => {
+      let cmp = 0;
+      switch (col) {
+        case 'date':
+          cmp = (a.expenseDate || '').localeCompare(b.expenseDate || '');
+          break;
+        case 'lawyer':
+          cmp = (a.paidByUserName || '').toLowerCase().localeCompare((b.paidByUserName || '').toLowerCase(), 'fr');
+          break;
+        case 'dossier': {
+          const da = `${a.dossierReference || ('dossier #' + (a.dossierId ?? ''))} ${a.dossierTitre || ''}`.toLowerCase();
+          const db = `${b.dossierReference || ('dossier #' + (b.dossierId ?? ''))} ${b.dossierTitre || ''}`.toLowerCase();
+          cmp = da.localeCompare(db, 'fr');
+          break;
+        }
+        case 'category': {
+          const ca = `${this.getCategoryLabel(a.category)} ${a.description || ''}`.toLowerCase();
+          const cb = `${this.getCategoryLabel(b.category)} ${b.description || ''}`.toLowerCase();
+          cmp = ca.localeCompare(cb, 'fr');
+          break;
+        }
+        case 'amount':
+          cmp = (Number(a.totalAmount) || 0) - (Number(b.totalAmount) || 0);
+          break;
+        case 'receipt':
+          cmp = (a.hasReceipt ? 1 : 0) - (b.hasReceipt ? 1 : 0);
+          break;
+        case 'status': {
+          const sa = `${statusLabel(a.reimbursementStatus)} ${a.workflowComment || ''}`.toLowerCase();
+          const sb = `${statusLabel(b.reimbursementStatus)} ${b.workflowComment || ''}`.toLowerCase();
+          cmp = sa.localeCompare(sb, 'fr');
+          break;
+        }
+      }
+      if (cmp === 0) {
+        return ((a.id ?? 0) - (b.id ?? 0)) * dir;
+      }
+      return cmp * dir;
+    });
+  });
+
+  sortBy(column: 'date' | 'lawyer' | 'dossier' | 'category' | 'amount' | 'receipt' | 'status'): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set(column === 'date' || column === 'amount' || column === 'receipt' ? 'desc' : 'asc');
+    }
+  }
+
   // Bulk selection
   selectedIds = signal<Set<number>>(new Set());
 

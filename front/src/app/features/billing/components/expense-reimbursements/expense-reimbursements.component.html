@@ -134,15 +134,43 @@
     <div class="overflow-x-auto">
       <table class="w-full text-left border-collapse">
         <thead>
-          <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 select-none">
             <th class="px-4 py-3.5 w-10 text-center"></th>
-            <th class="px-4 py-3.5">Date</th>
-            <th class="px-4 py-3.5">Avocat</th>
-            <th class="px-4 py-3.5">Dossier</th>
-            <th class="px-4 py-3.5">Catégorie &amp; Détails</th>
-            <th class="px-4 py-3.5 text-right">Montant</th>
-            <th class="px-4 py-3.5 text-center">Preuve</th>
-            <th class="px-4 py-3.5 text-center">Statut &amp; Commentaire</th>
+            <th (click)="sortBy('date')" class="px-4 py-3.5 cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+              <span class="inline-flex items-center gap-1">Date
+                <span class="text-[10px]" [ngClass]="sortColumn() === 'date' ? 'text-indigo-600' : 'text-slate-300'">{{ sortColumn() === 'date' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+              </span>
+            </th>
+            <th (click)="sortBy('lawyer')" class="px-4 py-3.5 cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+              <span class="inline-flex items-center gap-1">Avocat
+                <span class="text-[10px]" [ngClass]="sortColumn() === 'lawyer' ? 'text-indigo-600' : 'text-slate-300'">{{ sortColumn() === 'lawyer' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+              </span>
+            </th>
+            <th (click)="sortBy('dossier')" class="px-4 py-3.5 cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+              <span class="inline-flex items-center gap-1">Dossier
+                <span class="text-[10px]" [ngClass]="sortColumn() === 'dossier' ? 'text-indigo-600' : 'text-slate-300'">{{ sortColumn() === 'dossier' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+              </span>
+            </th>
+            <th (click)="sortBy('category')" class="px-4 py-3.5 cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+              <span class="inline-flex items-center gap-1">Catégorie &amp; Détails
+                <span class="text-[10px]" [ngClass]="sortColumn() === 'category' ? 'text-indigo-600' : 'text-slate-300'">{{ sortColumn() === 'category' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+              </span>
+            </th>
+            <th (click)="sortBy('amount')" class="px-4 py-3.5 text-right cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+              <span class="inline-flex items-center justify-end gap-1">Montant
+                <span class="text-[10px]" [ngClass]="sortColumn() === 'amount' ? 'text-indigo-600' : 'text-slate-300'">{{ sortColumn() === 'amount' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+              </span>
+            </th>
+            <th (click)="sortBy('receipt')" class="px-4 py-3.5 text-center cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+              <span class="inline-flex items-center justify-center gap-1">Preuve
+                <span class="text-[10px]" [ngClass]="sortColumn() === 'receipt' ? 'text-indigo-600' : 'text-slate-300'">{{ sortColumn() === 'receipt' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+              </span>
+            </th>
+            <th (click)="sortBy('status')" class="px-4 py-3.5 text-center cursor-pointer hover:text-indigo-700 hover:bg-slate-100/80 transition-colors">
+              <span class="inline-flex items-center justify-center gap-1">Statut &amp; Commentaire
+                <span class="text-[10px]" [ngClass]="sortColumn() === 'status' ? 'text-indigo-600' : 'text-slate-300'">{{ sortColumn() === 'status' ? (sortDirection() === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+              </span>
+            </th>
             <th class="px-4 py-3.5 text-right">Actions Workflow</th>
           </tr>
         </thead>
@@ -158,7 +186,7 @@
               </td>
             </tr>
           } @else {
-            @for (exp of expenses(); track exp.id) {
+            @for (exp of sortedExpenses(); track exp.id) {
               <tr class="hover:bg-slate-50/70 transition-colors">
                 <td class="px-4 py-3 text-center">
                   @if (exp.reimbursementStatus === 'APPROVED' && exp.id) {
